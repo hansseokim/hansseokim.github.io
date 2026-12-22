@@ -2,8 +2,8 @@
  * Pure scatter packing shared by the build (home-layout) and the browser.
  * Coordinates are relative to the inner board (padX is applied by the caller).
  *
- * Photos share exact horizontal baselines (shelf tops). Width, X lean, and tilt
- * stay irregular so the collage still feels scattered — only the rows lock.
+ * Photos share exact horizontal baselines (shelf tops) and sit axis-aligned.
+ * Width and X lean stay irregular so the collage still feels scattered.
  */
 
 function unitRand(seed) {
@@ -161,9 +161,6 @@ function packScatter(items, options) {
       best = fitOnTop(top) || { left: prefer, top };
     }
 
-    const rotate = homeMobile
-      ? r0 * 7.2 - 3.6 + (r3 * 1.4 - 0.7)
-      : ((index % 7) - 3) * 1.15;
     const right = best.left + itemW;
     const bottom = best.top + itemH;
     addPlaced({ left: best.left, top: best.top, right, bottom });
@@ -174,7 +171,7 @@ function packScatter(items, options) {
       top: best.top,
       width: itemW,
       height: itemH,
-      rotate: Math.round(rotate * 100) / 100,
+      rotate: 0,
     });
   });
 

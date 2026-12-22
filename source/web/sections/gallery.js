@@ -324,15 +324,15 @@
         const left = Math.round(box.left * scale) + padX;
         const top = Math.round(box.top * scale);
         placeAt(item, left, top, itemW, itemH);
-        item.el.style.transform = "rotate(" + box.rotate + "deg)";
+        item.el.style.transform = "";
         item.el.classList.add("is-scatter");
       });
       mosaic.style.height = Math.max(0, Math.round(pack.height * scale) + 16) + "px";
       return true;
     }
 
-    // Scattered wall collage: irregular sizes, slight tilt, tiny gaps, no overlap.
-    // Tops lock to shared horizontal shelves; X lean / size / rotate stay free.
+    // Scattered wall collage: irregular sizes, tiny gaps, no overlap.
+    // Tops lock to shared horizontal shelves; tiles stay axis-aligned (no tilt).
     function layoutScatter(width) {
       const narrow = width < 720;
       const collectionSeed = Number(project.layoutSeed) >>> 0;
@@ -497,10 +497,12 @@
         }
 
         placeAt(item, best.left + padX, best.top, itemW);
-        const tilt = homeMobile || collectionSeed
-          ? (r0 * 7.2 - 3.6) + (r3 * 1.4 - 0.7)
-          : ((index % 7) - 3) * (narrow ? 1.05 : 1.15);
-        item.el.style.transform = "rotate(" + tilt.toFixed(2) + "deg)";
+        if (!isScatterHome) {
+          const tilt = homeMobile || collectionSeed
+            ? (r0 * 7.2 - 3.6) + (r3 * 1.4 - 0.7)
+            : ((index % 7) - 3) * (narrow ? 1.05 : 1.15);
+          item.el.style.transform = "rotate(" + tilt.toFixed(2) + "deg)";
+        }
         item.el.classList.add("is-scatter");
         const right = best.left + itemW;
         const bottom = best.top + itemH;
