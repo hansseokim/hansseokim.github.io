@@ -12,17 +12,17 @@
     <noscript>
       <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,600;1,6..72,300&display=swap" rel="stylesheet" />
     </noscript>
-    <link rel="preload" href="sections/gallery.js?v=120" as="script" />
-    <link rel="preload" href="sections/recent.js?v=12" as="script" />
+    <link rel="preload" href="sections/gallery.js?v=138" as="script" />
+    <link rel="preload" href="sections/recent.js?v=13" as="script" />
     <link rel="preload" href="sections/books.js?v=8" as="script" />
     <link rel="preload" href="sections/contact.js?v=4" as="script" />
-    <link rel="preload" href="sections/site.js?v=51" as="script" />
+    <link rel="preload" href="sections/site.js?v=57" as="script" />
     <link rel="stylesheet" href="hanseo.css?v=30" />
-    <link rel="stylesheet" href="sections/site.css?v=45" />
-    <link rel="stylesheet" href="sections/recent.css?v=22" />
+    <link rel="stylesheet" href="sections/site.css?v=48" />
+    <link rel="stylesheet" href="sections/recent.css?v=24" />
     <link rel="stylesheet" href="sections/books.css?v=9" />
     <link rel="stylesheet" href="sections/contact.css?v=8" />
-    <link rel="stylesheet" href="sections/gallery.css?v=65" />
+    <link rel="stylesheet" href="sections/gallery.css?v=74" />
     <link rel="stylesheet" href="sections/paint.css?v=9" />
     <script>
       (function () {
@@ -125,6 +125,11 @@
         <svg class="theme-toggle-moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M11.2 2.2A6.2 6.2 0 1 0 13.8 11 5 5 0 0 1 11.2 2.2Z" fill="currentColor"/></svg>
         <svg class="theme-toggle-sun" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.6" fill="currentColor"/><path d="M8 1.4v1.8M8 12.8v1.8M1.4 8h1.8M12.8 8h1.8M3.2 3.2l1.3 1.3M11.5 11.5l1.3 1.3M12.8 3.2l-1.3 1.3M4.5 11.5l-1.3 1.3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="square"/></svg>
       </button>
+      <div class="home-size" id="home-size" hidden role="toolbar" aria-label="사진 크기">
+        <button type="button" data-size="default" aria-pressed="true">1%</button>
+        <button type="button" data-size="half" aria-pressed="false">50%</button>
+        <button type="button" data-size="full" aria-pressed="false">100%</button>
+      </div>
       <div class="site-view" id="site-view"></div>
       <div class="paint-desk" id="paint-desk" hidden aria-hidden="true">
         <canvas class="paint-board" id="paint-board" aria-label="Drawing" style="touch-action: none"></canvas>
@@ -761,10 +766,10 @@
       sizeBoard();
       window.addEventListener("resize", sizeBoard);
     </script>
-    <script defer src="sections/gallery.js?v=120"></script>
-    <script defer src="sections/recent.js?v=12"></script>
+    <script defer src="sections/gallery.js?v=138"></script>
+    <script defer src="sections/recent.js?v=13"></script>
     <script defer src="sections/books.js?v=8"></script>
     <script defer src="sections/contact.js?v=4"></script>
-    <script defer src="sections/site.js?v=51"></script>
+    <script defer src="sections/site.js?v=57"></script>
   </body>
 </html>

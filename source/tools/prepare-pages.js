@@ -19,12 +19,34 @@ const { buildCatalog } = require("./catalog");
 const { buildGridThumbs } = require("./build-grid-thumbs");
 
 const dest = SITE_OUT;
+const SKIP_WEB_FILES = new Set(["font-preview.html", "images.json", ".DS_Store"]);
+
+function isWallFolder(name) {
+  return String(name || "")
+    .replace(/^_/, "")
+    .toUpperCase() === "WALL";
+}
+
+function copyClean(from, to) {
+  const stat = fs.statSync(from);
+  if (stat.isDirectory()) {
+    fs.mkdirSync(to, { recursive: true });
+    fs.readdirSync(from, { withFileTypes: true }).forEach((entry) => {
+      if (entry.name === ".DS_Store") return;
+      copyClean(path.join(from, entry.name), path.join(to, entry.name));
+    });
+    return;
+  }
+  if (SKIP_WEB_FILES.has(path.basename(from))) return;
+  fs.mkdirSync(path.dirname(to), { recursive: true });
+  fs.copyFileSync(from, to);
+}
 
 async function preparePages() {
   await buildGridThumbs();
   fs.rmSync(dest, { recursive: true, force: true });
   fs.mkdirSync(dest, { recursive: true });
-  fs.cpSync(WEB, dest, { recursive: true });
+  copyClean(WEB, dest);
   const sections = [
     [RECENT_LIGHT_DIR, COLLECTIONS_URL_LIGHT],
     [RECENT_DARK_DIR, COLLECTIONS_URL_DARK],
@@ -35,21 +57,23 @@ async function preparePages() {
     if (!fs.existsSync(src)) continue;
     // Photo theme roots: copy each collection under an NFC folder name so GitHub Pages
     // (Linux) matches catalog URLs. macOS APFS often hides NFD/NFC mismatches locally.
-    if (name === COLLECTIONS_URL_LIGHT || name === COLLECTIONS_URL_DARK) {
+    if (name === COLLECTIONS_URL_LIGHT || name === COLLECTIONS_URL_DARK || name === "books-and-printed-work") {
       const outRoot = path.join(dest, name);
       fs.mkdirSync(outRoot, { recursive: true });
       fs.readdirSync(src, { withFileTypes: true }).forEach((entry) => {
+        if (entry.name === ".DS_Store") return;
+        if (name === "books-and-printed-work" && isWallFolder(entry.name)) return;
         const from = path.join(src, entry.name);
         if (entry.isDirectory()) {
           const id = String(entry.name).normalize("NFC");
-          fs.cpSync(from, path.join(outRoot, id), { recursive: true, dereference: true });
+          copyClean(from, path.join(outRoot, id));
           return;
         }
-        if (entry.isFile()) fs.cpSync(from, path.join(outRoot, entry.name), { dereference: true });
+        if (entry.isFile()) copyClean(from, path.join(outRoot, entry.name));
       });
       continue;
     }
-    fs.cpSync(src, path.join(dest, name), { recursive: true, dereference: true });
+    copyClean(src, path.join(dest, name));
   }
   fs.writeFileSync(path.join(dest, "catalog.json"), JSON.stringify(buildCatalog()));
   console.log("📦 GitHub Pages 준비:", dest);

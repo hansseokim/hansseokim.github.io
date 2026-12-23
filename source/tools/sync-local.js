@@ -35,7 +35,7 @@ const { comparePhotoNames, parseCollectionFolderName } = require("./photo-name")
 const IMAGE_EXT = [".jpg", ".jpeg", ".png", ".gif", ".webp", ".svg"];
 /** 맨 위에 간격을 두는 컬렉션: 폴더 이름이 이 문자로 시작 */
 const TOP_COLLECTION_PREFIX = "_";
-/** Non-test collections always use the home scatter format. */
+/** Non-test collections use the test-5 magnet wall, expanding right as photos grow. */
 const COLLECTION_LAYOUT = "scatter";
 
 function isLayoutTestCollection(id) {

@@ -167,68 +167,41 @@
     return document.documentElement.classList.contains("is-dark");
   }
 
+  function homeImagesFromCatalog(projects, dark) {
+    const root = dark ? "photographs_dark/" : "photographs_light/";
+    // Catalog order: `_` collections first, then newest createdAt.
+    // Home shows only the current theme folder.
+    const images = [];
+    (projects || []).forEach((project) => {
+      const preferred = dark ? project.imagesDark : project.imagesLight;
+      const list = (preferred && preferred.length ? preferred : project.images || []).filter(
+        (src) => String(src).indexOf(root) === 0
+      );
+      list.forEach((src) => images.push(src));
+    });
+    return images;
+  }
+
   function openHomeMosaic(projects, homeIndex) {
     const dark = isDarkTheme();
-    const pack = homeIndex && (dark ? homeIndex.dark : homeIndex.light);
-    if (pack && pack.images && pack.images.length) {
+    const fromCatalog = homeImagesFromCatalog(projects, dark);
+    if (fromCatalog.length) {
       return window.HanseoGallery.open(
         view,
-        { title: "", images: pack.images.slice(), homeLayout: pack.layout || null },
-        { layout: "scatter", label: false }
+        { title: "", images: fromCatalog },
+        { layout: "overall", label: false }
       );
     }
+    const pack = homeIndex && (dark ? homeIndex.dark : homeIndex.light);
     const root = dark ? "photographs_dark/" : "photographs_light/";
-    // Pin layout tests 6→4 to the top of the home scatter; leave photographs menu order alone.
-    const pin = ["레이아웃 테스트6", "레이아웃 테스트5", "레이아웃 테스트4"];
-    function titleOf(project) {
-      const raw = String((project && project.id) || "").normalize("NFC");
-      const plain = raw.startsWith("_") ? raw.slice(1) : raw;
-      let match = plain.match(/^(.+)_(\d{4}(?:\s*[-–—]\s*\d{4})?)$/u);
-      if (match && !/^\d{4}(?:\s*[-–—]\s*\d{4})?$/.test(match[1].trim())) {
-        return match[1].trim() || plain;
-      }
-      match = plain.match(/^(\d{4}(?:\s*[-–—]\s*\d{4})?)_(.+)$/u);
-      if (match) return match[2].trim() || plain;
-      return plain;
-    }
-    const byTitle = new Map();
-    (projects || []).forEach((project) => {
-      byTitle.set(titleOf(project), project);
-    });
-    const ordered = [];
-    const seen = new Set();
-    pin.forEach((title) => {
-      const project = byTitle.get(title);
-      if (project) {
-        ordered.push(project);
-        seen.add(String(project.id || "").normalize("NFC"));
-      }
-    });
-    (projects || []).forEach((project) => {
-      const id = String(project.id || "").normalize("NFC");
-      if (!seen.has(id)) ordered.push(project);
-    });
-    const images = [];
-    ordered.forEach((project) => {
-      const id = String(project.id || "").normalize("NFC");
-      const pinned = pin.indexOf(titleOf(project)) !== -1;
-      const preferred = dark ? project.imagesDark : project.imagesLight;
-      let list =
-        preferred && preferred.length
-          ? preferred.slice()
-          : (project.images || []).filter((src) => String(src).indexOf(root) !== -1);
-      // Tests 4–6 live only under photographs_dark — still show them on the home scatter.
-      if (!list.length && pinned) {
-        list = (project.imagesDark || project.images || []).slice();
-      }
-      list.forEach((src) => {
-        if (pinned || String(src).indexOf(root) !== -1) images.push(src);
-      });
-    });
+    const images =
+      pack && pack.images && pack.images.length
+        ? pack.images.filter((src) => String(src).indexOf(root) === 0)
+        : [];
     return window.HanseoGallery.open(
       view,
-      { title: "", images: images.slice() },
-      { layout: "scatter", label: false }
+      { title: "", images: images },
+      { layout: "overall", label: false }
     );
   }
 
@@ -243,6 +216,7 @@
     site.setAttribute("aria-hidden", "false");
     site.hidden = false;
     syncNav(route);
+    syncHomeSize(route.name === "home");
     let catalog;
     try {
       catalog = await loadCatalog();
@@ -403,6 +377,48 @@
     themeToggle.addEventListener("click", () => setTheme(!isDarkTheme()));
   }
   syncThemeToggle();
+
+  function readHomeSize() {
+    const chosen = window.__hanseoHomeSize;
+    if (chosen === "half" || chosen === "full" || chosen === "default") return chosen;
+    // Phone entry starts at the 50% wall, even if a desktop size was saved earlier.
+    if (phoneQuery.matches) return "half";
+    try {
+      const saved = localStorage.getItem("hanseo-home-size");
+      if (saved === "half" || saved === "full") return saved;
+    } catch (error) {}
+    return "default";
+  }
+
+  function syncHomeSize(show) {
+    const bar = document.getElementById("home-size");
+    if (!bar) return;
+    bar.hidden = !show;
+    const size = readHomeSize();
+    bar.querySelectorAll("button[data-size]").forEach((button) => {
+      button.setAttribute("aria-pressed", button.dataset.size === size ? "true" : "false");
+    });
+  }
+
+  function setHomeSize(size) {
+    const next = size === "half" || size === "full" ? size : "default";
+    window.__hanseoHomeSize = next;
+    try {
+      localStorage.setItem("hanseo-home-size", next);
+    } catch (error) {}
+    syncHomeSize(parseHash().name === "home");
+    window.dispatchEvent(new Event("hanseo-home-size"));
+  }
+
+  const homeSize = document.getElementById("home-size");
+  if (homeSize) {
+    homeSize.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-size]");
+      if (!button) return;
+      setHomeSize(button.dataset.size);
+    });
+  }
+  syncHomeSize(parseHash().name === "home");
 
   const colorScheme = window.matchMedia("(prefers-color-scheme: dark)");
   const onColorScheme = () => {

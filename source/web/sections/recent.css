@@ -58,6 +58,12 @@
   white-space: pre-wrap;
 }
 
+.recent-title,
+.recent-text {
+  width: fit-content;
+  max-width: 100%;
+}
+
 .recent-title {
   font-weight: 300;
   text-decoration: none;
@@ -69,13 +75,14 @@
 
 .recent-preview {
   position: fixed;
-  inset: 0;
+  right: 24px;
+  bottom: 24px;
   z-index: 4;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: flex-end;
+  justify-content: flex-end;
   margin: 0;
-  padding: 24px;
+  padding: 0;
   box-sizing: border-box;
   line-height: 0;
   pointer-events: none;
@@ -98,12 +105,14 @@
   display: block;
   width: auto;
   height: auto;
-  max-width: min(58vw, 820px);
-  max-height: min(68vh, 720px);
+  max-width: min(44vw, 620px);
+  max-height: min(52vh, 540px);
   object-fit: contain;
-  object-position: center;
+  object-position: right bottom;
+  border: 1px solid #b0b0b0;
+  box-sizing: border-box;
   transform: scale(1.06);
-  transform-origin: center;
+  transform-origin: right bottom;
   transition: transform 0.55s cubic-bezier(0.19, 1, 0.22, 1);
 }
 
@@ -112,8 +121,8 @@
 }
 
 .recent-preview img.is-landscape {
-  max-width: min(58vw, 820px);
-  max-height: min(68vh, 720px);
+  max-width: min(44vw, 620px);
+  max-height: min(52vh, 540px);
 }
 
 @media (hover: none) {
@@ -154,4 +163,8 @@ html.is-dark .recent-text {
 
 html.is-dark .recent-row:hover .recent-title {
   color: #66ff99;
+}
+
+html.is-dark .recent-preview img {
+  border-color: #d3d3d3;
 }

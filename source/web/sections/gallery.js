@@ -220,9 +220,22 @@
     if (options && options.layout === "prints") return openPrints(root, project);
     root.replaceChildren();
     const images = project.images || [];
-    const isScatterHome = options && options.layout === "scatter";
+    const layoutMode = (options && options.layout) || "";
+    const isScatterHome = layoutMode === "scatter";
+    const isOverallHome = layoutMode === "overall";
+    function readOverallSize() {
+      const chosen = window.__hanseoHomeSize;
+      if (chosen === "half" || chosen === "full" || chosen === "default") return chosen;
+      if (window.matchMedia("(max-width: 720px)").matches) return "half";
+      try {
+        const saved = localStorage.getItem("hanseo-home-size");
+        if (saved === "half" || saved === "full") return saved;
+      } catch (error) {}
+      return "default";
+    }
+    let overallSize = isOverallHome ? readOverallSize() : "default";
     const article = document.createElement("article");
-    article.className = "project";
+    article.className = isOverallHome ? "project is-overall-wall" : "project";
     const showLabel = !options || options.label !== false;
     const label = document.createElement("p");
     label.className = "project-label";
@@ -245,7 +258,7 @@
       img.decoding = "async";
       const mosaicThumb = thumbUrlFor(src, "sm") || thumbUrlFor(src, "lg") || src;
       const lightboxThumb = thumbUrlFor(src, "lg") || mosaicThumb;
-      const display = mosaicThumb;
+      const display = isOverallHome && overallSize === "full" ? lightboxThumb : mosaicThumb;
       const key = manifestKeyFor(src);
       img.dataset.full = src;
       img.dataset.display = display;
@@ -307,6 +320,40 @@
       item.el.style.zIndex = "";
       item.el.classList.remove("is-scatter", "is-magnet", "is-block");
       return itemHeight;
+    }
+
+    function applyOverallSize() {
+      article.classList.toggle("is-size-half", overallSize === "half");
+      article.classList.toggle("is-size-full", overallSize === "full");
+      items.forEach((item) => {
+        const mosaicThumb = thumbUrlFor(item.src, "sm") || thumbUrlFor(item.src, "lg") || item.src;
+        item.display = overallSize === "full" ? item.lightbox || mosaicThumb : mosaicThumb;
+        item.img.dataset.display = item.display;
+        if (overallSize === "full") {
+          const ratio = ratioOf(item);
+          item.el.style.aspectRatio = ratio > 0 ? "1 / " + ratio : "3 / 2";
+        } else {
+          item.el.style.aspectRatio = "";
+        }
+        if (item.img.getAttribute("src") && item.img.dataset.fellBack !== "2") {
+          item.img.src = item.display;
+        }
+      });
+    }
+
+    // Overall wall: default 5 across, 50% is 3 across, 100% is one photo at original ratio.
+    function layoutOverall() {
+      applyOverallSize();
+      items.forEach((item) => {
+        item.el.style.left = "";
+        item.el.style.top = "";
+        item.el.style.width = "";
+        item.el.style.height = "";
+        item.el.style.transform = "";
+        item.el.style.zIndex = "";
+        item.el.classList.remove("is-scatter", "is-magnet", "is-block");
+      });
+      mosaic.style.height = "";
     }
 
     function applyHomeLayout(width) {
@@ -674,24 +721,34 @@
     }
 
     // Magnet wall: higher priority (earlier in order) near center; no overlaps.
-    function layoutMagnetWall(width) {
+    // Collection pages pack left to right and repeat the same cluster beside or below.
+    function layoutMagnetWall(width, options) {
+      const expand = !!(options && options.expand);
       const article = mosaic.closest(".project");
-      if (article) article.classList.add("is-magnet-wall");
-      const gutter = 5;
-      const boardW = 1600;
+      if (article) {
+        article.classList.add("is-magnet-wall");
+        article.classList.toggle("is-magnet-scroll", expand);
+      }
+      const gutter = expand ? 8 : 5;
+      const sizeBase = 1600;
       const boardH = 900;
-      const cx = boardW / 2;
       const cy = boardH / 2;
       const fracs = [0.3, 0.24, 0.22, 0.2, 0.19, 0.18, 0.17, 0.16, 0.15, 0.15, 0.14, 0.14];
-      const rotPad = 5;
-      const ringStepX = 30;
-      const ringStepY = 20;
-      const ringBaseX = 14;
-      const ringBaseY = 10;
+      const rotPad = expand ? 0 : 5;
+      const ringStepX = expand ? 16 : 30;
+      const ringStepY = expand ? 28 : 20;
+      const ringBaseX = expand ? 10 : 14;
+      const ringBaseY = expand ? 14 : 10;
+      const clusterSize = 11;
 
-      function tryPack(sizeMul) {
+      function tryPack(sizeMul, packW, packItems, startIndex, pinCenter) {
+        const list = packItems || items;
+        const origin = startIndex || 0;
+        const boardW = packW;
+        const cx = pinCenter ? (expand ? boardW / 2 : sizeBase / 2) : boardW / 2;
         const placed = [];
         const boxes = [];
+        const ringMax = Math.max(28, Math.ceil((boardW - cx) / ringStepX) + 4);
 
         function collides(left, top, w, h) {
           const aL = left - rotPad;
@@ -710,7 +767,7 @@
         function candidates(itemW, itemH, index) {
           const points = [];
           const angle0 = index * 2.15;
-          for (let ring = 0; ring <= 28; ring++) {
+          for (let ring = 0; ring <= ringMax; ring++) {
             const rx = ring === 0 ? 0 : ringBaseX + ring * ringStepX;
             const ry = ring === 0 ? 0 : ringBaseY + ring * ringStepY;
             const count = ring === 0 ? 1 : 10 + ring * 4;
@@ -719,7 +776,14 @@
               const x = Math.round(cx + Math.cos(a) * rx - itemW / 2);
               const y = Math.round(cy + Math.sin(a) * ry - itemH / 2);
               if (x < 0 || y < 0 || x + itemW > boardW || y + itemH > boardH) continue;
-              points.push({ left: x, top: y, ring, score: Math.abs(Math.sin(a)) });
+              const dx = x + itemW / 2 - cx;
+              const dy = y + itemH / 2 - cy;
+              points.push({
+                left: x,
+                top: y,
+                ring,
+                score: expand ? dx * dx * 1.7 + dy * dy : Math.abs(Math.sin(a)),
+              });
             }
           }
           points.sort((a, b) => a.ring - b.ring || a.score - b.score);
@@ -732,14 +796,29 @@
             const p = opts[o];
             if (!collides(p.left, p.top, itemW, itemH)) return p;
           }
-          for (let rad = 0; rad < boardW; rad += 4) {
-            for (let dy = 0; dy <= rad; dy += 4) {
-              for (const sy of dy === 0 ? [0] : [-1, 1]) {
-                for (const sx of [-1, 1]) {
-                  const left = Math.round(cx + sx * rad - itemW / 2);
-                  const top = Math.round(cy + sy * dy - itemH / 2);
-                  if (left < 0 || top < 0 || left + itemW > boardW || top + itemH > boardH) continue;
-                  if (!collides(left, top, itemW, itemH)) return { left, top };
+          if (expand) {
+            const spots = [];
+            for (let y = 0; y <= boardH - itemH; y += 4) {
+              for (let x = 0; x <= boardW - itemW; x += 4) {
+                const dx = x + itemW / 2 - cx;
+                const dy = y + itemH / 2 - cy;
+                spots.push({ left: x, top: y, d: dx * dx + dy * dy });
+              }
+            }
+            spots.sort((a, b) => a.d - b.d);
+            for (let s = 0; s < spots.length; s++) {
+              if (!collides(spots[s].left, spots[s].top, itemW, itemH)) return spots[s];
+            }
+          } else {
+            for (let rad = 0; rad < boardW; rad += 4) {
+              for (let dy = 0; dy <= rad; dy += 4) {
+                for (const sy of dy === 0 ? [0] : [-1, 1]) {
+                  for (const sx of [-1, 1]) {
+                    const left = Math.round(cx + sx * rad - itemW / 2);
+                    const top = Math.round(cy + sy * dy - itemH / 2);
+                    if (left < 0 || top < 0 || left + itemW > boardW || top + itemH > boardH) continue;
+                    if (!collides(left, top, itemW, itemH)) return { left, top };
+                  }
                 }
               }
             }
@@ -747,10 +826,10 @@
           return null;
         }
 
-        for (let index = 0; index < items.length; index++) {
-          const item = items[index];
-          let itemW = Math.round(boardW * fracs[Math.min(index, fracs.length - 1)] * sizeMul);
-          itemW = Math.max(80, Math.min(Math.round(boardW * 0.32 * sizeMul), itemW));
+        for (let index = 0; index < list.length; index++) {
+          const item = list[index];
+          let itemW = Math.round(sizeBase * fracs[Math.min(index, fracs.length - 1)] * sizeMul);
+          itemW = Math.max(80, Math.min(Math.round(sizeBase * 0.32 * sizeMul), itemW));
           const itemH = Math.max(1, Math.round(ratioOf(item) * itemW));
           const best = findSpot(itemW, itemH, index);
           if (!best) return null;
@@ -760,17 +839,352 @@
             right: best.left + itemW + rotPad,
             bottom: best.top + itemH + rotPad,
           });
-          boxes.push({ item, left: best.left, top: best.top, w: itemW, h: itemH, index });
+          boxes.push({ item, left: best.left, top: best.top, w: itemW, h: itemH, index: origin + index });
         }
         return boxes;
       }
 
-      let boxes = null;
-      for (let mul = 1; mul >= 0.4; mul -= 0.05) {
-        boxes = tryPack(mul);
-        if (boxes) break;
+      function compactBoxes(boxes) {
+        if (!expand || !boxes || boxes.length < 2) return boxes;
+        function hits(index, left, top) {
+          const box = boxes[index];
+          const aL = left - rotPad;
+          const aT = top - rotPad;
+          const aR = left + box.w + rotPad;
+          const aB = top + box.h + rotPad;
+          for (let i = 0; i < boxes.length; i++) {
+            if (i === index) continue;
+            const p = boxes[i];
+            if (
+              aL < p.left + p.w + rotPad + gutter &&
+              aR + gutter > p.left - rotPad &&
+              aT < p.top + p.h + rotPad + gutter &&
+              aB + gutter > p.top - rotPad
+            ) {
+              return true;
+            }
+          }
+          return false;
+        }
+        for (let iter = 0; iter < 180; iter++) {
+          let minX = Infinity;
+          let minY = Infinity;
+          let maxX = 0;
+          let maxY = 0;
+          boxes.forEach((box) => {
+            minX = Math.min(minX, box.left);
+            minY = Math.min(minY, box.top);
+            maxX = Math.max(maxX, box.left + box.w);
+            maxY = Math.max(maxY, box.top + box.h);
+          });
+          const cx = (minX + maxX) / 2;
+          const cyMid = (minY + maxY) / 2;
+          let moved = false;
+          boxes.forEach((box, index) => {
+            const bcx = box.left + box.w / 2;
+            const bcy = box.top + box.h / 2;
+            const sx = bcx < cx - 1 ? 2 : bcx > cx + 1 ? -2 : 0;
+            const sy = bcy < cyMid - 1 ? 2 : bcy > cyMid + 1 ? -2 : 0;
+            const tries = [
+              [sx, sy],
+              [sx, 0],
+              [0, sy],
+            ];
+            for (let t = 0; t < tries.length; t++) {
+              const dx = tries[t][0];
+              const dy = tries[t][1];
+              if (!dx && !dy) continue;
+              if (!hits(index, box.left + dx, box.top + dy)) {
+                box.left += dx;
+                box.top += dy;
+                moved = true;
+                break;
+              }
+            }
+          });
+          if (!moved) break;
+        }
+        return boxes;
       }
-      if (!boxes) boxes = tryPack(0.35) || [];
+
+      function boxesAspect(boxes) {
+        if (!boxes || !boxes.length) return 1;
+        let minX = Infinity;
+        let minY = Infinity;
+        let maxX = 0;
+        let maxY = 0;
+        boxes.forEach((box) => {
+          minX = Math.min(minX, box.left);
+          minY = Math.min(minY, box.top);
+          maxX = Math.max(maxX, box.left + box.w);
+          maxY = Math.max(maxY, box.top + box.h);
+        });
+        return (maxX - minX) / Math.max(1, maxY - minY);
+      }
+
+      function packOne(packItems, startIndex, pinCenter) {
+        const startW = expand ? 1040 : sizeBase;
+        const maxW = sizeBase + Math.max(0, packItems.length - 8) * 280;
+        const stepW = expand ? 80 : 160;
+        function attempt(mul, fromW, toW) {
+          for (let w = fromW; w <= toW; w += stepW) {
+            const packed = tryPack(mul, w, packItems, startIndex, pinCenter);
+            if (packed) return compactBoxes(packed);
+          }
+          return null;
+        }
+        let packed = attempt(1, startW, maxW);
+        if (!expand) {
+          if (packed) return packed;
+          for (let mul = 0.95; mul >= 0.4; mul -= 0.05) {
+            packed = tryPack(mul, startW, packItems, startIndex, pinCenter);
+            if (packed) return compactBoxes(packed);
+          }
+          return compactBoxes(tryPack(0.35, startW, packItems, startIndex, pinCenter) || []);
+        }
+        if (packed && boxesAspect(packed) <= 1.52) return packed;
+        let fallback = packed;
+        for (let mul = 0.95; mul >= 0.72; mul -= 0.05) {
+          const next = attempt(mul, startW, Math.min(maxW, 1360));
+          if (!next) continue;
+          fallback = next;
+          if (boxesAspect(next) <= 1.52) return next;
+        }
+        if (fallback) return fallback;
+        for (let mul = 0.67; mul >= 0.4; mul -= 0.05) {
+          packed = attempt(mul, startW, maxW);
+          if (packed) return packed;
+        }
+        return compactBoxes(tryPack(0.35, startW, packItems, startIndex, pinCenter) || []);
+      }
+
+      function packLeftCluster(packItems, startIndex) {
+        const boxes = [];
+        const clusterGap = gutter;
+
+        function collides(left, top, w, h) {
+          const aL = left - rotPad;
+          const aT = top - rotPad;
+          const aR = left + w + rotPad;
+          const aB = top + h + rotPad;
+          for (let i = 0; i < boxes.length; i++) {
+            const p = boxes[i];
+            if (
+              aL < p.left + p.w + rotPad + clusterGap &&
+              aR + clusterGap > p.left - rotPad &&
+              aT < p.top + p.h + rotPad + clusterGap &&
+              aB + clusterGap > p.top - rotPad
+            ) {
+              return true;
+            }
+          }
+          return false;
+        }
+
+        function currentBounds() {
+          return boundsOf(boxes);
+        }
+
+        function consider(best, left, top, itemW, itemH) {
+          const x = Math.round(left);
+          const y = Math.round(top);
+          const b = currentBounds();
+          // Keep the first photos on the left; later photos grow right and around.
+          if (x < b.minX - 1) return best;
+          if (collides(x, y, itemW, itemH)) return best;
+          const nextMinX = Math.min(b.minX, x);
+          const nextMaxX = Math.max(b.maxX, x + itemW);
+          const nextMinY = Math.min(b.minY, y);
+          const nextMaxY = Math.max(b.maxY, y + itemH);
+          const nextW = nextMaxX - nextMinX;
+          const nextH = Math.max(1, nextMaxY - nextMinY);
+          const midY = (b.minY + b.maxY) / 2;
+          const aspect = nextW / nextH;
+          const score =
+            nextW * 0.62 +
+            nextH * 0.88 +
+            Math.abs(aspect - 1.36) * 210 +
+            Math.abs(y + itemH / 2 - midY) * 0.28 +
+            Math.max(0, x - b.minX) * 0.08;
+          if (!best || score < best.score) return { left: x, top: y, score: score };
+          return best;
+        }
+
+        packItems.forEach((item, index) => {
+          let itemW = Math.round(sizeBase * fracs[Math.min(index, fracs.length - 1)]);
+          itemW = Math.max(80, Math.min(Math.round(sizeBase * 0.32), itemW));
+          const itemH = Math.max(1, Math.round(ratioOf(item) * itemW));
+          if (!boxes.length) {
+            boxes.push({
+              item: item,
+              left: 0,
+              top: 0,
+              w: itemW,
+              h: itemH,
+              index: startIndex + index,
+            });
+            return;
+          }
+          const b = currentBounds();
+          let best = null;
+          boxes.forEach((p) => {
+            best = consider(best, p.left + p.w + clusterGap, p.top, itemW, itemH);
+            best = consider(best, p.left + p.w + clusterGap, p.top + p.h - itemH, itemW, itemH);
+            best = consider(best, p.left, p.top + p.h + clusterGap, itemW, itemH);
+            best = consider(best, p.left + p.w - itemW, p.top + p.h + clusterGap, itemW, itemH);
+            best = consider(best, p.left, p.top - itemH - clusterGap, itemW, itemH);
+            best = consider(best, p.left + p.w - itemW, p.top - itemH - clusterGap, itemW, itemH);
+          });
+          for (let y = b.minY - itemH; y <= b.maxY; y += 8) {
+            best = consider(best, b.maxX + clusterGap, y, itemW, itemH);
+            best = consider(best, b.minX, y, itemW, itemH);
+          }
+          if (!best) {
+            for (let x = b.minX; x <= b.maxX + itemW; x += 6) {
+              for (let y = b.minY - itemH; y <= b.maxY + itemH; y += 6) {
+                best = consider(best, x, y, itemW, itemH);
+              }
+            }
+          }
+          const spot = best || { left: b.maxX + clusterGap, top: b.minY };
+          boxes.push({
+            item: item,
+            left: spot.left,
+            top: spot.top,
+            w: itemW,
+            h: itemH,
+            index: startIndex + index,
+          });
+        });
+
+        compactBoxes(boxes);
+        const packed = boundsOf(boxes);
+        boxes.forEach((box) => {
+          box.left -= packed.minX;
+          box.top -= packed.minY;
+        });
+        return boxes;
+      }
+
+      function overlapsPlaced(box, left, placedBoxes, top) {
+        const nextTop = top == null ? box.top : top;
+        const aL = left - rotPad;
+        const aT = nextTop - rotPad;
+        const aR = left + box.w + rotPad;
+        const aB = nextTop + box.h + rotPad;
+        for (let i = 0; i < placedBoxes.length; i++) {
+          const p = placedBoxes[i];
+          if (
+            aL < p.left + p.w + rotPad + gutter &&
+            aR + gutter > p.left - rotPad &&
+            aT < p.top + p.h + rotPad + gutter &&
+            aB + gutter > p.top - rotPad
+          ) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function boundsOf(list) {
+        let minX = Infinity;
+        let minY = Infinity;
+        let maxX = 0;
+        let maxY = 0;
+        list.forEach((box) => {
+          minX = Math.min(minX, box.left);
+          minY = Math.min(minY, box.top);
+          maxX = Math.max(maxX, box.left + box.w);
+          maxY = Math.max(maxY, box.top + box.h);
+        });
+        return { minX: minX, minY: minY, maxX: maxX, maxY: maxY };
+      }
+
+      function stitchClusters(clusters) {
+        const out = [];
+        const clusterGap = 44;
+        let anchor = null;
+        clusters.forEach((clusterBoxes, clusterIndex) => {
+          if (!clusterBoxes.length) return;
+          if (!clusterIndex) {
+            clusterBoxes.forEach((box) => out.push(box));
+            anchor = boundsOf(clusterBoxes);
+            return;
+          }
+          const next = boundsOf(clusterBoxes);
+          let prevMax = 0;
+          out.forEach((box) => {
+            prevMax = Math.max(prevMax, box.left + box.w);
+          });
+          const shiftX = prevMax + clusterGap - next.minX;
+          const shiftY = (anchor.minY + anchor.maxY) / 2 - (next.minY + next.maxY) / 2;
+          clusterBoxes.forEach((box) => {
+            out.push({
+              item: box.item,
+              left: box.left + shiftX,
+              top: box.top + shiftY,
+              w: box.w,
+              h: box.h,
+              index: box.index,
+            });
+          });
+        });
+        return out;
+      }
+
+      function stitchClustersDown(clusters) {
+        const out = [];
+        const clusterGap = 78;
+        let anchor = null;
+        clusters.forEach((clusterBoxes, clusterIndex) => {
+          if (!clusterBoxes.length) return;
+          if (!clusterIndex) {
+            clusterBoxes.forEach((box) => out.push(box));
+            anchor = boundsOf(clusterBoxes);
+            return;
+          }
+          const next = boundsOf(clusterBoxes);
+          const shiftX = (anchor.minX + anchor.maxX) / 2 - (next.minX + next.maxX) / 2;
+          let prevMax = 0;
+          out.forEach((box) => {
+            prevMax = Math.max(prevMax, box.top + box.h);
+          });
+          const shiftY = prevMax + clusterGap - next.minY;
+          clusterBoxes.forEach((box) => {
+            out.push({
+              item: box.item,
+              left: box.left + shiftX,
+              top: box.top + shiftY,
+              w: box.w,
+              h: box.h,
+              index: box.index,
+            });
+          });
+        });
+        return out;
+      }
+
+      let boxes = null;
+      let packW = sizeBase;
+      const phone = window.matchMedia("(max-width: 720px)").matches;
+      const stackDown = expand && phone;
+      if (expand && items.length > clusterSize) {
+        const clusters = [];
+        for (let start = 0; start < items.length; start += clusterSize) {
+          clusters.push(packLeftCluster(items.slice(start, start + clusterSize), start));
+        }
+        boxes = stackDown ? stitchClustersDown(clusters) : stitchClusters(clusters);
+      } else if (expand) {
+        boxes = packLeftCluster(items, 0);
+      }
+      if (!boxes) {
+        for (let mul = 1; mul >= 0.4; mul -= 0.05) {
+          boxes = tryPack(mul, packW, items, 0, expand);
+          if (boxes) break;
+        }
+        if (boxes) boxes = compactBoxes(boxes);
+      }
+      if (!boxes) boxes = compactBoxes(tryPack(0.35, packW, items, 0, expand) || []);
 
       let minX = Infinity;
       let minY = Infinity;
@@ -794,20 +1208,65 @@
       const viewH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
       const availH = Math.max(220, Math.floor(viewH - chrome));
       const pad = 14;
-      const scale = Math.min((width - pad * 2) / clusterW, (availH - pad * 2) / clusterH);
+      const firstBoxes = stackDown
+        ? boxes.filter((box) => box.index < clusterSize)
+        : boxes;
+      const firstBounds = boundsOf(firstBoxes.length ? firstBoxes : boxes);
+      const firstW = Math.max(1, firstBounds.maxX - firstBounds.minX);
+      const firstH = Math.max(1, firstBounds.maxY - firstBounds.minY);
+      const scaleFit = Math.min((width - pad * 2) / clusterW, (availH - pad * 2) / clusterH);
+      const scaleH = (availH - pad * 2) / clusterH;
+      // Keep test-5 density once the wall no longer fits at that scale; extra photos run right.
+      // Phone collections keep the first cluster fitted in place and grow downward instead.
+      const needsScroll = !stackDown && expand && items.length > 11 && scaleFit + 0.001 < scaleH;
+      const scale = stackDown
+        ? Math.min((width - pad * 2) / clusterW, (availH - pad * 2) / firstH)
+        : needsScroll
+          ? scaleH
+          : scaleFit;
       const usedW = clusterW * scale;
-      const usedH = clusterH * scale;
-      const offsetX = (width - usedW) / 2 - minX * scale;
-      const offsetY = (availH - usedH) / 2 - minY * scale;
+      const usedH = (stackDown ? firstH : clusterH) * scale;
+      const offsetX = needsScroll
+        ? pad - minX * scale
+        : stackDown
+          ? (width - firstW * scale) / 2 - firstBounds.minX * scale
+          : (width - usedW) / 2 - minX * scale;
+      const offsetY = stackDown
+        ? (availH - usedH) / 2 - firstBounds.minY * scale
+        : (availH - usedH) / 2 - minY * scale;
 
+      let maxBottom = 0;
       boxes.forEach((box) => {
-        placeAt(box.item, offsetX + box.left * scale, offsetY + box.top * scale, box.w * scale);
-        const tilt = ((box.index % 7) - 3) * 0.55;
-        box.item.el.style.transform = "rotate(" + tilt + "deg)";
+        const top = offsetY + box.top * scale;
+        placeAt(box.item, offsetX + box.left * scale, top, box.w * scale);
+        maxBottom = Math.max(maxBottom, top + box.h * scale);
+        if (!expand) {
+          const tilt = ((box.index % 7) - 3) * 0.55;
+          box.item.el.style.transform = "rotate(" + tilt + "deg)";
+        }
         box.item.el.style.zIndex = String(items.length - box.index);
         box.item.el.classList.add("is-scatter", "is-magnet");
       });
-      mosaic.style.height = availH + "px";
+      mosaic.style.height = stackDown
+        ? Math.max(availH, Math.ceil(maxBottom + pad)) + "px"
+        : availH + "px";
+      mosaic.classList.toggle("is-magnet-scroll", needsScroll);
+      mosaic.classList.toggle("is-magnet-stack", stackDown && items.length > clusterSize);
+      let span = mosaic.querySelector(".mosaic-scroll-span");
+      if (needsScroll) {
+        if (!span) {
+          span = document.createElement("div");
+          span.className = "mosaic-scroll-span";
+          span.setAttribute("aria-hidden", "true");
+          mosaic.appendChild(span);
+        }
+        span.style.width = Math.ceil(offsetX + maxX * scale + pad) + "px";
+        mosaic.tabIndex = 0;
+      } else {
+        if (span) span.remove();
+        mosaic.tabIndex = -1;
+        mosaic.scrollLeft = 0;
+      }
     }
 
     function layoutMobile(width) {
@@ -900,6 +1359,10 @@
     function layout() {
       const width = mosaic.clientWidth;
       if (width < 20 || !items.length) return;
+      if (isOverallHome) {
+        layoutOverall();
+        return;
+      }
       const collectionTitle = collectionTitleOf(project.id);
       // 레이아웃 테스트1–6 keep their fixed experimental layouts (year_ prefix allowed).
       if (collectionTitle === "레이아웃 테스트1") {
@@ -927,7 +1390,12 @@
         layoutBlockPack(width);
         return;
       }
-      // Home and all other collections use the home scatter format.
+      // Photographs collections use the test-5 magnet wall.
+      // Extra photos grow right on desktop and down on phones.
+      if (project && project.id) {
+        layoutMagnetWall(width, { expand: true });
+        return;
+      }
       if (!applyHomeLayout(width)) layoutScatter(width);
     }
 
@@ -975,9 +1443,10 @@
         // After a failed thumb→full fallback, keep using the full file.
         item.img.src = item.img.dataset.fellBack === "2" ? item.src : item.display;
       }
-      // First screen stays eager. High priority is only for the two LCP candidates.
+      // First screen stays eager. Overall home shows about two rows of the current size.
+      const eagerCount = isOverallHome ? (overallSize === "full" ? 2 : overallSize === "half" ? 6 : 10) : 8;
       items.forEach((item, index) => {
-        if (index >= 8) return;
+        if (index >= eagerCount) return;
         item.img.loading = "eager";
         if (index < 2) item.img.fetchPriority = "high";
         assignSrc(item);
@@ -999,7 +1468,7 @@
             }
             // Unload only on the large home wall. Collection pages are small, and
             // clearing src after a thumb 404→full fallback left permanent gray holes.
-            if (!isScatterHome) return;
+            if (!isScatterHome && !isOverallHome) return;
             const rect = entry.boundingClientRect;
             const far =
               rect.bottom < -window.innerHeight * 1.5 ||
@@ -1014,7 +1483,7 @@
         { root: null, rootMargin: prefetchMargin + "px 0px", threshold: 0.01 }
       );
       items.forEach((item, index) => {
-        if (index >= 8) lazyObserver.observe(item.el);
+        if (index >= eagerCount) lazyObserver.observe(item.el);
       });
 
       // After the first paint settles, quietly warm the next tiles in small idle batches.
@@ -1101,9 +1570,16 @@
         if (Math.abs((ratioHints[item.key] || 0) - next) > 0.001) changed = true;
         ratioHints[item.key] = next;
       });
-      if (changed || homeLayout) runLayout();
+      if (changed || homeLayout || isOverallHome) runLayout();
       armViewport();
     });
+
+    function onOverallSize() {
+      if (!isOverallHome) return;
+      overallSize = readOverallSize();
+      runLayout();
+    }
+    if (isOverallHome) window.addEventListener("hanseo-home-size", onOverallSize);
 
     let slides = [];
     let index = 0;
@@ -1448,6 +1924,7 @@
         stopIdlePrefetch();
         if (lazyObserver) lazyObserver.disconnect();
         observer.disconnect();
+        if (isOverallHome) window.removeEventListener("hanseo-home-size", onOverallSize);
         window.removeEventListener("keydown", onKey, true);
         window.clearTimeout(ignoreTimer);
         closeViewer();

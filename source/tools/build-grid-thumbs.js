@@ -9,7 +9,7 @@ const fs = require("fs");
 const path = require("path");
 const { WEB, RECENT_LIGHT_DIR, RECENT_DARK_DIR, BOOKS_DIR } = require("./paths");
 const { packScatter } = require("./scatter-pack");
-const { comparePhotoNames, parseCollectionFolderName } = require("./photo-name");
+const { comparePhotoNames } = require("./photo-name");
 
 const MOSAIC_WIDTH = 960;
 const MOSAIC_QUALITY = 84;
@@ -18,8 +18,6 @@ const LIGHTBOX_QUALITY = 92;
 const BOOK_COVER_WIDTH = 900;
 const BOOK_COVER_QUALITY = 82;
 const THUMB_VERSION = 8;
-const HOME_PIN = ["레이아웃 테스트6", "레이아웃 테스트5", "레이아웃 테스트4"];
-
 function nfc(value) {
   return String(value || "").normalize("NFC");
 }
@@ -177,9 +175,55 @@ async function buildGridThumbs() {
 
   fs.writeFileSync(path.join(outRoot, "manifest.json"), JSON.stringify(manifest));
   fs.writeFileSync(stampPath, String(Date.now()));
+  pruneThumbs(outRoot, jobs);
   writeHomeIndex(manifest);
   console.log(`🖼 그리드 미리보기 ${written}장 갱신, ${skipped}장 유지 (jobs ${jobs.length})`);
   return { written, skipped };
+}
+
+function pruneThumbs(outRoot, jobs) {
+  const keepTop = new Set(["manifest.json", `.v${THUMB_VERSION}`]);
+  const keepFiles = new Map();
+
+  jobs.forEach((job) => {
+    const parts = job.collectionId.split("/");
+    const top = nfc(parts[0]);
+    keepTop.add(top);
+    const dirKey = parts.map(nfc).join("/");
+    if (!keepFiles.has(dirKey)) keepFiles.set(dirKey, new Set());
+    const stem = job.filename.replace(/\.[^.]+$/, "");
+    keepFiles.get(dirKey).add(stem + ".sm.webp");
+    if (!job.bookCover) keepFiles.get(dirKey).add(stem + ".webp");
+  });
+
+  function walk(dir, rel) {
+    if (!fs.existsSync(dir)) return;
+    fs.readdirSync(dir, { withFileTypes: true }).forEach((entry) => {
+      const name = nfc(entry.name);
+      const nextRel = rel ? rel + "/" + name : name;
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        const top = nextRel.split("/")[0];
+        if (!keepTop.has(top) && !keepTop.has(nfc(top))) {
+          fs.rmSync(full, { recursive: true, force: true });
+          return;
+        }
+        walk(full, nextRel);
+        if (fs.existsSync(full) && fs.readdirSync(full).length === 0) {
+          fs.rmSync(full, { recursive: true, force: true });
+        }
+        return;
+      }
+      if (!rel) {
+        if (!keepTop.has(name)) fs.rmSync(full, { force: true });
+        return;
+      }
+      const allowed = keepFiles.get(rel);
+      if (!allowed || !allowed.has(name)) fs.rmSync(full, { force: true });
+    });
+  }
+
+  walk(outRoot, "");
 }
 
 function photosById(dir) {
@@ -204,10 +248,6 @@ function thumbUrl(id, filename, kind) {
   return "thumbs/" + id + "/" + file + "?v=" + THUMB_VERSION;
 }
 
-function isHomePinId(id) {
-  return HOME_PIN.indexOf(parseCollectionFolderName(id).title) !== -1;
-}
-
 function collectionOrder() {
   let cols = [];
   try {
@@ -215,32 +255,18 @@ function collectionOrder() {
   } catch {
     cols = [];
   }
-  const byTitle = new Map();
-  cols.forEach((col) => {
-    const id = nfc(col && col.id);
-    if (!id) return;
-    byTitle.set(parseCollectionFolderName(id).title, id);
-  });
-  const pinned = HOME_PIN.map((title) => byTitle.get(title)).filter(Boolean);
-  const pinnedSet = new Set(pinned);
-  const rest = cols
-    .map((col) => nfc(col && col.id))
-    .filter((id) => id && id.charAt(0) !== "_" && !pinnedSet.has(id) && !isHomePinId(id));
-  return pinned.concat(rest);
+  // collections.json is already `_` first, then newest createdAt.
+  return cols.map((col) => nfc(col && col.id)).filter(Boolean);
 }
 
 function homeImagePaths(theme, lightMap, darkMap, order) {
-  const root = theme === "dark" ? "photographs_dark/" : "photographs_light/";
+  const preferDark = theme === "dark";
   const paths = [];
   order.forEach((id) => {
     const light = lightMap.get(id) || [];
     const dark = darkMap.get(id) || [];
-    let list = theme === "dark" ? dark : light;
-    let folder = root + id + "/";
-    if (!list.length && isHomePinId(id)) {
-      list = dark.length ? dark : light;
-      folder = "photographs_dark/" + id + "/";
-    }
+    const list = preferDark ? dark : light;
+    const folder = (preferDark ? "photographs_dark/" : "photographs_light/") + id + "/";
     list.forEach((filename) => paths.push(folder + filename));
   });
   return paths;

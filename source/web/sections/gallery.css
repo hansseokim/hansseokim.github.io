@@ -13,9 +13,29 @@
   background: #ffffff;
 }
 
+html.is-dark .project.is-magnet-wall {
+  background: #000000;
+}
+
 .project.is-magnet-wall .section-back {
   margin-top: 18px;
   margin-bottom: 18px;
+}
+
+.mosaic.is-magnet-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.mosaic-scroll-span {
+  height: 1px;
+  pointer-events: none;
+}
+
+.mosaic.is-magnet-stack {
+  overflow: visible;
 }
 
 .book-show {
@@ -213,6 +233,65 @@ html.is-dark .mosaic-item.is-scatter.is-pending {
     0 4px 10px rgba(0, 0, 0, 0.1);
 }
 
+.project.is-overall-wall {
+  margin: 0 0 36px;
+  padding: 0;
+}
+
+.project.is-overall-wall .mosaic {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  height: auto;
+  padding: 12px;
+  background: #ffffff;
+}
+
+.project.is-overall-wall.is-size-half .mosaic {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.project.is-overall-wall.is-size-full .mosaic {
+  grid-template-columns: minmax(0, 1fr);
+  padding-inline: clamp(48px, 12vw, 180px);
+  row-gap: 36px;
+}
+
+.project.is-overall-wall.is-size-full .mosaic-item {
+  aspect-ratio: auto;
+}
+
+.project.is-overall-wall.is-size-full .mosaic-item img {
+  object-fit: contain;
+}
+
+.project.is-overall-wall .mosaic-item {
+  position: relative;
+  inset: auto;
+  width: auto;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border: 1px solid #b0b0b0;
+  box-shadow: none;
+}
+
+.project.is-overall-wall .mosaic-item.is-pending {
+  background: #ececec;
+}
+
+html.is-dark .project.is-overall-wall .mosaic {
+  background: #000000;
+}
+
+html.is-dark .project.is-overall-wall .mosaic-item {
+  border-color: #d3d3d3;
+}
+
+html.is-dark .project.is-overall-wall .mosaic-item.is-pending {
+  background: #111111;
+}
+
 .photo-stage {
   position: fixed;
   inset: 0;
@@ -350,6 +429,20 @@ html.is-dark .mosaic-item.is-scatter.is-pending {
 
   .project {
     margin: 12px 0 28px;
+  }
+
+  .project.is-overall-wall {
+    margin: 0 0 28px;
+  }
+
+  .project.is-overall-wall .mosaic {
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .project.is-overall-wall.is-size-full .mosaic {
+    padding-inline: 28px;
+    row-gap: 24px;
   }
 
   .book-show {

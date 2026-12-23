@@ -108,8 +108,18 @@
             window.HanseoTags.coverFromImages(fallback)
           : coverPool[0] || (fallback && fallback[0]);
       if (thumb) {
-        row.addEventListener("mouseenter", () => showPreview(thumb));
-        row.addEventListener("mouseleave", hidePreview);
+        const hoverTargets = [title];
+        if (parts.year) hoverTargets.push(year);
+        const note = main.querySelector(".recent-text");
+        if (note) hoverTargets.push(note);
+        hoverTargets.forEach((target) => {
+          target.addEventListener("mouseenter", () => showPreview(thumb));
+          target.addEventListener("mouseleave", (event) => {
+            const next = event.relatedTarget;
+            if (next && hoverTargets.some((item) => item === next || item.contains(next))) return;
+            hidePreview();
+          });
+        });
       }
       listEl.appendChild(row);
     });

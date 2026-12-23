@@ -80,7 +80,7 @@ const server = http.createServer((req, res) => {
     if (ext === ".jpg" || ext === ".jpeg" || ext === ".png" || ext === ".webp" || ext === ".gif") {
       // Long cache locally; URLs already use ?v= for thumbs when quality/size changes.
       headers["Cache-Control"] = "public, max-age=31536000, immutable";
-    } else if (ext === ".html" || ext === ".css" || ext === ".js" || ext === ".rtf") {
+    } else if (ext === ".html" || ext === ".css" || ext === ".js" || ext === ".json" || ext === ".rtf") {
       headers["Cache-Control"] = "no-store";
     }
     res.writeHead(200, headers);
