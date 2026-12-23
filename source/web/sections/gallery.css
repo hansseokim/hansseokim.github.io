@@ -9,7 +9,7 @@
 .project.is-magnet-wall {
   margin: 0;
   padding: 12px 10px 0;
-  min-height: calc(var(--hanseo-vh, 100vh) - 56px);
+  min-height: calc(var(--hanseo-vh, 100dvh) - 56px);
   background: #ffffff;
 }
 

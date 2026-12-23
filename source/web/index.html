@@ -13,17 +13,17 @@
     <noscript>
       <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,600;1,6..72,300&display=swap" rel="stylesheet" />
     </noscript>
-    <link rel="preload" href="sections/gallery.js?v=139" as="script" />
+    <link rel="preload" href="sections/gallery.js?v=140" as="script" />
     <link rel="preload" href="sections/recent.js?v=13" as="script" />
     <link rel="preload" href="sections/books.js?v=8" as="script" />
     <link rel="preload" href="sections/contact.js?v=4" as="script" />
-    <link rel="preload" href="sections/site.js?v=58" as="script" />
+    <link rel="preload" href="sections/site.js?v=59" as="script" />
     <link rel="stylesheet" href="hanseo.css?v=30" />
-    <link rel="stylesheet" href="sections/site.css?v=48" />
+    <link rel="stylesheet" href="sections/site.css?v=49" />
     <link rel="stylesheet" href="sections/recent.css?v=24" />
     <link rel="stylesheet" href="sections/books.css?v=9" />
     <link rel="stylesheet" href="sections/contact.css?v=8" />
-    <link rel="stylesheet" href="sections/gallery.css?v=74" />
+    <link rel="stylesheet" href="sections/gallery.css?v=75" />
     <link rel="stylesheet" href="sections/paint.css?v=9" />
     <script>
       (function () {
@@ -48,12 +48,42 @@
       } else if (location.hash === "#recent") {
         history.replaceState(null, "", location.pathname + location.search + "#photographs");
       }
+      var hanseoFrameWidth = 0;
+      var hanseoFrameHeight = 0;
+      var hanseoFrameOrient = "";
+      function hanseoOrientation() {
+        if (window.screen && screen.orientation && screen.orientation.type) {
+          return screen.orientation.type;
+        }
+        return String(window.orientation || 0);
+      }
+      function hanseoPhoneHeight() {
+        var viewport = window.visualViewport;
+        if (!viewport) return window.innerHeight;
+        var scale = viewport.scale || 1;
+        var width = viewport.width;
+        var height = viewport.height;
+        var orient = hanseoOrientation();
+        var rotated = hanseoFrameOrient && orient !== hanseoFrameOrient;
+        // Pinch zoom shrinks the visual viewport. Some phones keep scale at 1,
+        // and page zoom can report a scale below 1 without shrinking that height.
+        // Keep the last unzoomed height whenever the page is actually pinched.
+        var pinching = false;
+        if (!rotated && hanseoFrameHeight > 0) {
+          if (scale > 1.01) pinching = true;
+          else if (width < hanseoFrameWidth - 1 && height <= hanseoFrameHeight + 1) pinching = true;
+        }
+        if (pinching) return hanseoFrameHeight;
+        if (scale > 1.01) return height * scale;
+        hanseoFrameWidth = width;
+        hanseoFrameHeight = height;
+        hanseoFrameOrient = orient;
+        return height;
+      }
+      window.hanseoPhoneHeight = hanseoPhoneHeight;
       function fitPhoneFrame() {
         var phone = window.matchMedia("(max-width: 720px)").matches;
-        var viewport = window.visualViewport;
-        // Pinch zoom shrinks visualViewport.height. Multiplying by scale keeps
-        // the phone frame at the layout height so the lower page is not covered.
-        var height = viewport ? viewport.height * (viewport.scale || 1) : window.innerHeight;
+        var height = hanseoPhoneHeight();
         document.documentElement.style.setProperty("--hanseo-vh", Math.round(height) + "px");
         document.documentElement.style.setProperty("--hanseo-top", "0px");
         if (phone && window.scrollY) scrollTo(0, 0);
@@ -769,10 +799,10 @@
       sizeBoard();
       window.addEventListener("resize", sizeBoard);
     </script>
-    <script defer src="sections/gallery.js?v=139"></script>
+    <script defer src="sections/gallery.js?v=140"></script>
     <script defer src="sections/recent.js?v=13"></script>
     <script defer src="sections/books.js?v=8"></script>
     <script defer src="sections/contact.js?v=4"></script>
-    <script defer src="sections/site.js?v=58"></script>
+    <script defer src="sections/site.js?v=59"></script>
   </body>
 </html>

@@ -697,8 +697,8 @@
         (label ? label.getBoundingClientRect().height + 20 : 8) +
         (back ? back.getBoundingClientRect().height + 64 : 72) +
         28;
-      const viewH = window.visualViewport
-        ? window.visualViewport.height * (window.visualViewport.scale || 1)
+      const viewH = window.hanseoPhoneHeight
+        ? window.hanseoPhoneHeight()
         : window.innerHeight;
       const availH = Math.max(220, Math.floor(viewH - chrome));
       const pad = 18;
@@ -1207,8 +1207,8 @@
         (label ? label.getBoundingClientRect().height + 20 : 8) +
         (back ? back.getBoundingClientRect().height + 64 : 72) +
         28;
-      const viewH = window.visualViewport
-        ? window.visualViewport.height * (window.visualViewport.scale || 1)
+      const viewH = window.hanseoPhoneHeight
+        ? window.hanseoPhoneHeight()
         : window.innerHeight;
       const availH = Math.max(220, Math.floor(viewH - chrome));
       const pad = 14;

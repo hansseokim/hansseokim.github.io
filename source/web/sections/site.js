@@ -335,9 +335,9 @@
   });
   function lockPhone() {
     if (!phoneQuery.matches) return;
-    const viewport = window.visualViewport;
-    // Pinch zoom shrinks visualViewport.height. Scale restores the layout height.
-    const height = viewport ? viewport.height * (viewport.scale || 1) : window.innerHeight;
+    const height = window.hanseoPhoneHeight
+      ? window.hanseoPhoneHeight()
+      : window.innerHeight;
     document.documentElement.style.setProperty("--hanseo-vh", Math.round(height) + "px");
     document.documentElement.style.setProperty("--hanseo-top", "0px");
     if (window.scrollY || document.documentElement.scrollTop || document.body.scrollTop) {
