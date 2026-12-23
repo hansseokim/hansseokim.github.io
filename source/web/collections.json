@@ -1,24 +1,5 @@
 [
   {
-    "id": "아무거나_2026",
-    "name": "아무거나",
-    "path": "collection.html?collection=%EC%95%84%EB%AC%B4%EA%B1%B0%EB%82%98_2026",
-    "photoOrder": "asc",
-    "createdAt": "2026-12-23T08:58:27.291Z",
-    "year": "2026",
-    "layout": "scatter",
-    "layoutSeed": 3570597018
-  },
-  {
-    "id": "테스트용 컬렉션",
-    "name": "테스트용 컬렉션",
-    "path": "collection.html?collection=%ED%85%8C%EC%8A%A4%ED%8A%B8%EC%9A%A9%20%EC%BB%AC%EB%A0%89%EC%85%98",
-    "photoOrder": "asc",
-    "createdAt": "2026-11-26T07:52:00.719Z",
-    "layout": "scatter",
-    "layoutSeed": 1313461654
-  },
-  {
     "id": "영월_2019",
     "name": "영월",
     "path": "collection.html?collection=%EC%98%81%EC%9B%94_2019",
@@ -39,24 +20,6 @@
     "year": "2020"
   },
   {
-    "id": "paris to rome",
-    "name": "paris to rome",
-    "path": "collection.html?collection=paris%20to%20rome",
-    "photoOrder": "asc",
-    "createdAt": "2026-09-27T08:08:41.546Z",
-    "layout": "scatter",
-    "layoutSeed": 1075922206
-  },
-  {
-    "id": "Mt.Fuji to Tokyo with BAHNO 1",
-    "name": "Mt.Fuji to Tokyo with BAHNO 1",
-    "path": "collection.html?collection=Mt.Fuji%20to%20Tokyo%20with%20BAHNO%201",
-    "photoOrder": "asc",
-    "createdAt": "2026-08-27T08:56:43.245Z",
-    "layout": "scatter",
-    "layoutSeed": 2313800336
-  },
-  {
     "id": "shizuoka",
     "name": "shizuoka",
     "path": "collection.html?collection=shizuoka",
@@ -73,58 +36,5 @@
     "createdAt": "2026-08-23T13:24:40.447Z",
     "layout": "scatter",
     "layoutSeed": 759108331
-  },
-  {
-    "id": "통신보안",
-    "name": "통신보안",
-    "path": "collection.html?collection=%ED%86%B5%EC%8B%A0%EB%B3%B4%EC%95%88",
-    "photoOrder": "asc",
-    "createdAt": "2026-03-04T07:16:04.000Z",
-    "layout": "scatter",
-    "layoutSeed": 3914397447
-  },
-  {
-    "id": "레이아웃 테스트1_2024",
-    "name": "레이아웃 테스트1",
-    "path": "collection.html?collection=%EB%A0%88%EC%9D%B4%EC%95%84%EC%9B%83%20%ED%85%8C%EC%8A%A4%ED%8A%B81_2024",
-    "photoOrder": "asc",
-    "createdAt": "2026-03-03T12:00:00.000Z",
-    "year": "2024"
-  },
-  {
-    "id": "레이아웃 테스트2",
-    "name": "레이아웃 테스트2",
-    "path": "collection.html?collection=%EB%A0%88%EC%9D%B4%EC%95%84%EC%9B%83%20%ED%85%8C%EC%8A%A4%ED%8A%B82",
-    "photoOrder": "asc",
-    "createdAt": "2026-03-02T12:00:00.000Z"
-  },
-  {
-    "id": "레이아웃 테스트3",
-    "name": "레이아웃 테스트3",
-    "path": "collection.html?collection=%EB%A0%88%EC%9D%B4%EC%95%84%EC%9B%83%20%ED%85%8C%EC%8A%A4%ED%8A%B83",
-    "photoOrder": "asc",
-    "createdAt": "2026-03-01T12:00:00.000Z"
-  },
-  {
-    "id": "레이아웃 테스트4",
-    "name": "레이아웃 테스트4",
-    "path": "collection.html?collection=%EB%A0%88%EC%9D%B4%EC%95%84%EC%9B%83%20%ED%85%8C%EC%8A%A4%ED%8A%B84",
-    "photoOrder": "asc",
-    "createdAt": "2026-02-28T12:00:00.000Z"
-  },
-  {
-    "id": "레이아웃 테스트5",
-    "name": "레이아웃 테스트5",
-    "path": "collection.html?collection=%EB%A0%88%EC%9D%B4%EC%95%84%EC%9B%83%20%ED%85%8C%EC%8A%A4%ED%8A%B85",
-    "photoOrder": "asc",
-    "createdAt": "2026-02-27T12:00:00.000Z"
-  },
-  {
-    "id": "레이아웃 테스트6_2015",
-    "name": "레이아웃 테스트6",
-    "path": "collection.html?collection=%EB%A0%88%EC%9D%B4%EC%95%84%EC%9B%83%20%ED%85%8C%EC%8A%A4%ED%8A%B86_2015",
-    "photoOrder": "asc",
-    "createdAt": "2026-02-26T12:00:00.000Z",
-    "year": "2015"
   }
 ]

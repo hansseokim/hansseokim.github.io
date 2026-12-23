@@ -25,8 +25,9 @@ runSync()
       console.log("\n📤 Git 커밋 및 푸시...");
       run("git add -A");
       run('git commit -m "chore: collections and sitemap sync"');
-      run("git push");
-      console.log("\n✅ 동기화 및 푸시 완료. 사이트가 곧 반영됩니다.");
+      // This Mac publishes the site to hansseokim/hansseokim.github.io.
+      run("git push pages HEAD:main");
+      console.log("\n✅ 동기화 및 푸시 완료. hansseokim.github.io 에 곧 반영됩니다.");
     } catch (e) {
       if (e.status === 128 || (e.message && e.message.includes("not a git repository"))) {
         console.log("\n⚠ 이 폴더는 Git 저장소가 아니거나 원격이 없어 푸시를 건너뜁니다.");

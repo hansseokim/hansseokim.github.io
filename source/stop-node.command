@@ -1,5 +1,8 @@
 #!/bin/zsh
 
+# Finder launches do not always inherit the working Git and Node.
+export PATH="$HOME/micromamba/envs/dev/bin:$HOME/.local/bin:$PATH"
+
 echo "기존 Node 프로세스 종료 중..."
 pkill -f node || true
 sleep 1
