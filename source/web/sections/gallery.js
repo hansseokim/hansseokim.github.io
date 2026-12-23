@@ -697,7 +697,9 @@
         (label ? label.getBoundingClientRect().height + 20 : 8) +
         (back ? back.getBoundingClientRect().height + 64 : 72) +
         28;
-      const viewH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      const viewH = window.visualViewport
+        ? window.visualViewport.height * (window.visualViewport.scale || 1)
+        : window.innerHeight;
       const availH = Math.max(220, Math.floor(viewH - chrome));
       const pad = 18;
       const unit = Math.floor(Math.min((width - pad * 2) / maxGX, (availH - pad * 2) / maxGY));
@@ -1205,7 +1207,9 @@
         (label ? label.getBoundingClientRect().height + 20 : 8) +
         (back ? back.getBoundingClientRect().height + 64 : 72) +
         28;
-      const viewH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      const viewH = window.visualViewport
+        ? window.visualViewport.height * (window.visualViewport.scale || 1)
+        : window.innerHeight;
       const availH = Math.max(220, Math.floor(viewH - chrome));
       const pad = 14;
       const firstBoxes = stackDown
