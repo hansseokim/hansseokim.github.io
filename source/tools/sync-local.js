@@ -365,6 +365,24 @@ async function saveBooksJson(list) {
   await fs.writeFile(BOOKS_JSON, JSON.stringify(list, null, 2) + "\n", "utf8");
 }
 
+async function mergeBookDir(from, to) {
+  await fs.mkdir(to, { recursive: true });
+  const entries = await fs.readdir(from, { withFileTypes: true });
+  for (const entry of entries) {
+    const src = path.join(from, entry.name);
+    const dest = path.join(to, entry.name);
+    if (entry.isDirectory()) {
+      await mergeBookDir(src, dest);
+      continue;
+    }
+    try {
+      await fs.access(dest);
+    } catch {
+      await fs.copyFile(src, dest);
+    }
+  }
+}
+
 async function ensureNfcBookDirs() {
   try {
     const entries = await fs.readdir(BOOKS_DIR, { withFileTypes: true });
@@ -376,6 +394,21 @@ async function ensureNfcBookDirs() {
       const to = path.join(BOOKS_DIR, nfc);
       const tmp = path.join(BOOKS_DIR, `.nfc-tmp-${Date.now()}-${Math.random().toString(16).slice(2)}`);
       try {
+        let separateTarget = false;
+        try {
+          const fromStat = await fs.stat(from);
+          const toStat = await fs.stat(to);
+          // macOS treats NFC and NFD names as the same folder. Only Linux keeps both.
+          separateTarget = fromStat.dev !== toStat.dev || fromStat.ino !== toStat.ino;
+        } catch (err) {
+          if (!err || err.code !== "ENOENT") throw err;
+        }
+        if (separateTarget) {
+          await mergeBookDir(from, to);
+          await fs.rm(from, { recursive: true, force: true });
+          console.log(`🔤 북 폴더명 NFC 병합: ${entry.name} → ${nfc}`);
+          continue;
+        }
         await fs.rename(from, tmp);
         await fs.rename(tmp, to);
         console.log(`🔤 북 폴더명 NFC 정규화: ${entry.name} → ${nfc}`);
@@ -397,9 +430,13 @@ async function getBookDirs() {
   await ensureNfcBookDirs();
   try {
     const entries = await fs.readdir(BOOKS_DIR, { withFileTypes: true });
-    return entries
-      .filter((e) => e.isDirectory() && !e.name.startsWith("."))
-      .map((e) => canon(e.name));
+    return [
+      ...new Set(
+        entries
+          .filter((e) => e.isDirectory() && !e.name.startsWith("."))
+          .map((e) => canon(e.name))
+      ),
+    ];
   } catch {
     return [];
   }

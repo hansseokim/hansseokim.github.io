@@ -97,7 +97,7 @@ function isWallBook(id) {
 
 function listProjects(dir, urlPrefix, createdIndex) {
   if (!fs.existsSync(dir)) return [];
-  return fs
+  const projects = fs
     .readdirSync(dir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && !entry.name.startsWith("."))
     .map((entry) => {
@@ -122,9 +122,29 @@ function listProjects(dir, urlPrefix, createdIndex) {
         layout: (record && record.layout) || "",
         layoutSeed: (record && record.layoutSeed) || 0,
         images,
+        folderName: entry.name,
       };
     })
-    .filter((project) => project.images.length)
+    .filter((project) => project.images.length);
+
+  // Linux checkouts can contain both NFC and NFD copies of the same Hangul folder.
+  // macOS hides that, but GitHub Pages would otherwise list the book twice.
+  const byId = new Map();
+  projects.forEach((project) => {
+    const prev = byId.get(project.id);
+    if (!prev) {
+      byId.set(project.id, project);
+      return;
+    }
+    const prevIsNfc = prev.folderName === prev.id;
+    const nextIsNfc = project.folderName === project.id;
+    if ((!prevIsNfc && nextIsNfc) || project.images.length > prev.images.length) {
+      byId.set(project.id, project);
+    }
+  });
+
+  return [...byId.values()]
+    .map(({ folderName, ...project }) => project)
     .sort((a, b) => {
       const aPinned = a.id.startsWith("_");
       const bPinned = b.id.startsWith("_");
