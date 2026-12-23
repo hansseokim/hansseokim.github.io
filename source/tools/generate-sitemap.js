@@ -8,7 +8,7 @@ const fs = require("fs").promises;
 const path = require("path");
 
 const { PROJECT, WEB: ROOT } = require("./paths");
-const DEFAULT_SITE_URL = "https://junginhwanphotography.github.io";
+const DEFAULT_SITE_URL = "https://hanseokim.work";
 const SKIP_HTML = new Set(["index.html", "collection.html", "wall.html", "font-preview.html"]);
 
 function isHiddenCollection(id) {
