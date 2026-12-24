@@ -87,6 +87,7 @@ html.is-dark .project.is-magnet-wall {
   max-height: 100%;
   margin: auto;
   object-fit: contain;
+  border: 2px solid #000000;
   transition: opacity 0.05s linear;
 }
 
