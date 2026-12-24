@@ -54,6 +54,22 @@ function listImages(dir) {
     .sort(comparePhotoNames);
 }
 
+function orderImages(names, photoOrder) {
+  if (!photoOrder || !photoOrder.length) return names;
+  const available = new Set(names);
+  const ordered = [];
+  const seen = new Set();
+  photoOrder.forEach((name) => {
+    if (!available.has(name)) return;
+    ordered.push(name);
+    seen.add(name);
+  });
+  names.forEach((name) => {
+    if (!seen.has(name)) ordered.push(name);
+  });
+  return ordered;
+}
+
 function canon(id) {
   return String(id).normalize("NFC");
 }
@@ -69,11 +85,15 @@ function readCreatedIndex(fileName) {
       if (Number.isNaN(time)) return;
       const layout = String(item.layout || "").trim();
       const layoutSeed = Number(item.layoutSeed);
+      const photoOrder = Array.isArray(item.photoOrder)
+        ? item.photoOrder.map((name) => String(name || "")).filter(Boolean)
+        : [];
       const record = {
         time,
         order,
         layout: layout || "",
         layoutSeed: Number.isFinite(layoutSeed) && layoutSeed > 0 ? layoutSeed >>> 0 : 0,
+        photoOrder,
       };
       index.set(item.id, record);
       index.set(canon(item.id), record);
@@ -106,7 +126,7 @@ function listProjects(dir, urlPrefix, createdIndex) {
       const meta = readProjectText(folder);
       const record = storedRecord(createdIndex, entry.name);
       const created = record ? record.time : (meta && meta.created) || null;
-      const images = listImages(folder).map(
+      const images = orderImages(listImages(folder), record && record.photoOrder).map(
         (name) => `${urlPrefix}/${encodeURIComponent(id)}/${encodeURIComponent(name)}`
       );
       const fromFolder = parseCollectionFolderName(id);

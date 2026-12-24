@@ -152,6 +152,32 @@ html.is-dark .project.is-magnet-wall {
   opacity: 1;
 }
 
+.book-show.is-twenty .book-frame {
+  height: min(420px, 46vh);
+}
+
+.book-dots.is-twenty {
+  position: relative;
+  display: block;
+  width: min(196px, 28vw);
+  margin: 16px auto 0;
+  aspect-ratio: 568 / 424;
+}
+
+.book-dots.is-twenty button {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #111111;
+  opacity: 0.22;
+  transform: translate(-50%, -50%);
+}
+
+.book-dots.is-twenty button.is-on {
+  opacity: 1;
+}
+
 .project-label {
   position: static;
   margin: 6px 6px 16px;
@@ -461,6 +487,16 @@ html.is-dark .project.is-overall-wall .mosaic-item.is-pending {
   .book-frame figure {
     width: calc(100% - 100px);
     height: 100%;
+  }
+
+  .book-dots.is-twenty {
+    width: min(196px, 54vw);
+    margin-top: 16px;
+  }
+
+  .book-dots.is-twenty button {
+    width: 5px;
+    height: 5px;
   }
 
   .project-label {

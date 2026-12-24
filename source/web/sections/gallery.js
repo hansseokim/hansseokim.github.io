@@ -41,6 +41,7 @@
     root.replaceChildren();
     const article = document.createElement("article");
     article.className = "book-show";
+    if (String(project.id || "").normalize("NFC") === "tweNtY") article.classList.add("is-twenty");
     const caption = document.createElement("p");
     caption.className = "book-caption";
     caption.appendChild(document.createTextNode(titleText));
@@ -81,30 +82,106 @@
     frame.append(prev, figure, next);
     const dots = document.createElement("div");
     dots.className = "book-dots";
-    const dotButtons = images.map((_, dotIndex) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.setAttribute("aria-label", "View slide " + (dotIndex + 1));
-      button.addEventListener("click", () => show(dotIndex));
-      dots.appendChild(button);
-      return button;
-    });
+    const isTwenty = String(project.id || "").normalize("NFC") === "tweNtY";
+    if (isTwenty) {
+      dots.classList.add("is-twenty");
+      dots.setAttribute("aria-label", "tweNtY pages");
+    }
+    let dotButtons = [];
+    let index = 0;
+
+    function filledCount(count) {
+      if (!count || !images.length) return 0;
+      return Math.max(1, Math.round(((index + 1) / images.length) * count));
+    }
+
+    function pageForDot(dotIndex, count) {
+      for (let page = 0; page < images.length; page++) {
+        const filled = Math.max(1, Math.round(((page + 1) / images.length) * count));
+        if (dotIndex < filled) return page;
+      }
+      return Math.max(0, images.length - 1);
+    }
+
+    function paintDots() {
+      const count = dotButtons.length;
+      if (!count) return;
+      if (!isTwenty) {
+        dotButtons.forEach((button, dotIndex) => {
+          const on = dotIndex === index;
+          button.classList.toggle("is-on", on);
+          if (on) button.setAttribute("aria-current", "true");
+          else button.removeAttribute("aria-current");
+        });
+        return;
+      }
+      const filled = filledCount(count);
+      dotButtons.forEach((button, dotIndex) => {
+        button.classList.toggle("is-on", dotIndex < filled);
+        if (pageForDot(dotIndex, count) === index) button.setAttribute("aria-current", "true");
+        else button.removeAttribute("aria-current");
+      });
+    }
+
+    if (isTwenty) {
+      fetch("sections/twenty/dots.json?v=1")
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!data || !dots.isConnected || !Array.isArray(data.dots)) return;
+          dots.style.aspectRatio = data.width + " / " + data.height;
+          dotButtons = data.dots.map((point, dotIndex) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.tabIndex = -1;
+            button.style.left = point[0] * 100 + "%";
+            button.style.top = point[1] * 100 + "%";
+            button.setAttribute("aria-label", "View slide " + (pageForDot(dotIndex, data.dots.length) + 1));
+            button.addEventListener("click", () => show(pageForDot(dotIndex, data.dots.length)));
+            dots.appendChild(button);
+            return button;
+          });
+          paintDots();
+          dots.addEventListener("click", (event) => {
+            if (!dotButtons.length) return;
+            const rect = dots.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const x = (event.clientX - rect.left) / rect.width;
+            const y = (event.clientY - rect.top) / rect.height;
+            let nearest = 0;
+            let best = Infinity;
+            dotButtons.forEach((button, dotIndex) => {
+              const dx = button.offsetLeft / rect.width - x;
+              const dy = button.offsetTop / rect.height - y;
+              const dist = dx * dx + dy * dy;
+              if (dist < best) {
+                best = dist;
+                nearest = dotIndex;
+              }
+            });
+            show(pageForDot(nearest, dotButtons.length));
+          });
+        })
+        .catch(() => {});
+    } else {
+      dotButtons = images.map((_, dotIndex) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.setAttribute("aria-label", "View slide " + (dotIndex + 1));
+        button.addEventListener("click", () => show(dotIndex));
+        dots.appendChild(button);
+        return button;
+      });
+    }
     article.append(caption, frame, dots, makeBackLink("#books", "Back to books"));
     root.appendChild(article);
 
-    let index = 0;
     let token = 0;
     let touchStart = null;
 
     function show(nextIndex) {
       if (!images.length) return;
       index = Math.max(0, Math.min(images.length - 1, nextIndex));
-      dotButtons.forEach((button, dotIndex) => {
-        const on = dotIndex === index;
-        button.classList.toggle("is-on", on);
-        if (on) button.setAttribute("aria-current", "true");
-        else button.removeAttribute("aria-current");
-      });
+      paintDots();
       prev.disabled = index <= 0;
       next.disabled = index >= images.length - 1;
       const current = ++token;

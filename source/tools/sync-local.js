@@ -523,6 +523,8 @@ async function syncBooksJson() {
       createdAt,
     };
     if (parsed.year) entry.year = parsed.year;
+    // Keep a book-specific photo sequence, such as the tweNtY PDF order.
+    if (b && Array.isArray(b.photoOrder) && b.photoOrder.length) entry.photoOrder = b.photoOrder;
     byId.set(id, entry);
     ordered.push(entry);
   }
