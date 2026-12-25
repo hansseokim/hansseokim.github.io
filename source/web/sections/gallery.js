@@ -52,21 +52,29 @@
       year.textContent = yearText;
       caption.appendChild(year);
     }
-    if (project.text) {
-      String(project.text)
-        .split("\n")
-        .forEach((part) => {
-          caption.appendChild(document.createElement("br"));
-          caption.appendChild(document.createTextNode(part));
-        });
+    const noteText = String(project.text || "").trim();
+    let note = null;
+    if (noteText) {
+      caption.classList.add("has-note");
+      note = document.createElement("p");
+      note.className = "book-note";
+      noteText.split("\n").forEach((part, lineIndex) => {
+        if (lineIndex) note.appendChild(document.createElement("br"));
+        note.appendChild(document.createTextNode(part));
+      });
     }
     const frame = document.createElement("div");
     frame.className = "book-frame";
     const figure = document.createElement("figure");
     const img = document.createElement("img");
+    const imgNext = document.createElement("img");
     img.alt = titleText;
+    imgNext.alt = titleText;
     img.decoding = "async";
-    figure.appendChild(img);
+    imgNext.decoding = "async";
+    figure.append(img, imgNext);
+    let front = img;
+    let back = imgNext;
     const prev = document.createElement("button");
     prev.type = "button";
     prev.className = "book-arrow is-prev";
@@ -172,7 +180,9 @@
         return button;
       });
     }
-    article.append(caption, frame, dots, makeBackLink("#books", "Back to books"));
+    article.append(caption);
+    if (note) article.append(note);
+    article.append(frame, dots, makeBackLink("#books", "Back to books"));
     root.appendChild(article);
 
     let token = 0;
@@ -184,15 +194,40 @@
       paintDots();
       prev.disabled = index <= 0;
       next.disabled = index >= images.length - 1;
+      const src = images[index];
       const current = ++token;
-      img.style.opacity = "0";
+      let revealed = false;
       const reveal = () => {
-        if (current !== token) return;
-        img.style.opacity = "1";
+        if (current !== token || revealed) return;
+        revealed = true;
+        if (!front.getAttribute("src")) {
+          const node = front;
+          node.classList.add("is-instant");
+          node.src = src;
+          node.classList.add("is-on");
+          window.setTimeout(() => node.classList.remove("is-instant"), 40);
+          return;
+        }
+        if (front.getAttribute("src") === src) {
+          front.classList.add("is-on");
+          return;
+        }
+        back.src = src;
+        back.classList.add("is-on");
+        front.classList.remove("is-on");
+        const shown = back;
+        back = front;
+        front = shown;
       };
-      img.src = images[index];
-      if (img.complete && img.naturalWidth) reveal();
-      else img.addEventListener("load", reveal, { once: true });
+      if (!front.getAttribute("src") || front.getAttribute("src") === src) {
+        reveal();
+        return;
+      }
+      const probe = new Image();
+      probe.onload = reveal;
+      probe.onerror = reveal;
+      probe.src = src;
+      if (probe.complete && probe.naturalWidth) reveal();
     }
 
     function step(direction) {
@@ -1673,7 +1708,7 @@
     let panY = 0;
     let gestureScale = 1;
     let drag = null;
-    const STEP_LOCK_MS = 140;
+    const STEP_LOCK_MS = 280;
 
     function resetZoom() {
       scale = 1;
@@ -1853,11 +1888,15 @@
       stage.addEventListener("gesturechange", onGestureChange, { passive: false });
       stage.addEventListener("gestureend", onGestureEnd, { passive: false });
       document.body.appendChild(stage);
+      stage.classList.add("is-opening");
       document.documentElement.classList.add("photo-open");
       window.addEventListener("wheel", onWheel, { passive: false });
       window.addEventListener("touchstart", onTouchStart, { passive: true });
       window.addEventListener("touchend", onTouchEnd, { passive: true });
       show(nextIndex);
+      requestAnimationFrame(() => {
+        if (stage) stage.classList.remove("is-opening");
+      });
     }
 
     function onKey(event) {

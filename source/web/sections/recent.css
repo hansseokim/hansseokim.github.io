@@ -109,7 +109,6 @@
   max-height: min(52vh, 540px);
   object-fit: contain;
   object-position: right bottom;
-  border: 1px solid #b0b0b0;
   box-sizing: border-box;
   transform: scale(1.06);
   transform-origin: right bottom;
@@ -165,6 +164,3 @@ html.is-dark .recent-row:hover .recent-title {
   color: #66ff99;
 }
 
-html.is-dark .recent-preview img {
-  border-color: #d3d3d3;
-}

@@ -53,6 +53,19 @@ html.is-dark .project.is-magnet-wall {
   line-height: 20px;
 }
 
+.book-caption.has-note {
+  margin-bottom: 8px;
+}
+
+.book-note {
+  max-width: 420px;
+  margin: 0 0 40px;
+  color: #5c5c5c;
+  font-size: 12px;
+  font-weight: 300;
+  line-height: 18px;
+}
+
 .book-year {
   color: #9a9a9a;
   font-style: italic;
@@ -87,8 +100,17 @@ html.is-dark .project.is-magnet-wall {
   max-height: 100%;
   margin: auto;
   object-fit: contain;
-  border: 2px solid #000000;
-  transition: opacity 0.05s linear;
+  border: 1px solid #c8c8c8;
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+
+.book-frame img.is-on {
+  opacity: 1;
+}
+
+.book-frame img.is-instant {
+  transition: none;
 }
 
 .book-arrow {
@@ -299,7 +321,7 @@ html.is-dark .mosaic-item.is-scatter.is-pending {
   height: auto;
   aspect-ratio: 1 / 1;
   overflow: hidden;
-  border: 1px solid #b0b0b0;
+  border: 0;
   box-shadow: none;
 }
 
@@ -309,10 +331,6 @@ html.is-dark .mosaic-item.is-scatter.is-pending {
 
 html.is-dark .project.is-overall-wall .mosaic {
   background: #000000;
-}
-
-html.is-dark .project.is-overall-wall .mosaic-item {
-  border-color: #d3d3d3;
 }
 
 html.is-dark .project.is-overall-wall .mosaic-item.is-pending {
@@ -338,18 +356,27 @@ html.is-dark .project.is-overall-wall .mosaic-item.is-pending {
   box-sizing: border-box;
   opacity: 0;
   pointer-events: none;
+  transition: opacity 0.7s ease;
 }
 
 .photo-slide.is-active {
   opacity: 1;
   pointer-events: auto;
+  z-index: 1;
+}
+
+.photo-stage.is-opening .photo-slide {
+  transition: none;
 }
 
 .photo-slide img {
   display: block;
-  width: 100%;
-  height: 100%;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
   object-fit: contain;
+  border: 1px solid #c8c8c8;
   transform-origin: center center;
   user-select: none;
   -webkit-user-drag: none;
@@ -481,6 +508,14 @@ html.is-dark .project.is-overall-wall .mosaic-item.is-pending {
     margin-bottom: 22px;
   }
 
+  .book-caption.has-note {
+    margin-bottom: 6px;
+  }
+
+  .book-note {
+    margin-bottom: 18px;
+  }
+
   .book-frame {
     height: 52vh;
   }
@@ -540,6 +575,10 @@ html.is-dark .project.is-overall-wall .mosaic-item.is-pending {
 
   html.is-dark .project-year,
   html.is-dark .book-year {
+    color: #1f9a45;
+  }
+
+  html.is-dark .book-note {
     color: #1f9a45;
   }
 

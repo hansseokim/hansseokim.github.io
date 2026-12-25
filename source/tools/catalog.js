@@ -94,6 +94,7 @@ function readCreatedIndex(fileName) {
         layout: layout || "",
         layoutSeed: Number.isFinite(layoutSeed) && layoutSeed > 0 ? layoutSeed >>> 0 : 0,
         photoOrder,
+        text: String(item.text || "").trim(),
       };
       index.set(item.id, record);
       index.set(canon(item.id), record);
@@ -136,7 +137,7 @@ function listProjects(dir, urlPrefix, createdIndex) {
         id,
         year: fromFolder.year,
         title: fromFolder.title || id,
-        text: (meta && meta.text) || "",
+        text: (record && record.text) || (meta && meta.text) || "",
         created,
         order: record ? record.order : Number.MAX_SAFE_INTEGER,
         layout: (record && record.layout) || "",

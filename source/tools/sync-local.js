@@ -525,6 +525,7 @@ async function syncBooksJson() {
     if (parsed.year) entry.year = parsed.year;
     // Keep a book-specific photo sequence, such as the tweNtY PDF order.
     if (b && Array.isArray(b.photoOrder) && b.photoOrder.length) entry.photoOrder = b.photoOrder;
+    if (b && String(b.text || "").trim()) entry.text = String(b.text).trim();
     byId.set(id, entry);
     ordered.push(entry);
   }
