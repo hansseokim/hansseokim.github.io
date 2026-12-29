@@ -216,7 +216,7 @@
     site.setAttribute("aria-hidden", "false");
     site.hidden = false;
     syncNav(route);
-    syncHomeSize(route.name === "home");
+    syncHomeSize(sizeBarVisible(route));
     let catalog;
     try {
       catalog = await loadCatalog();
@@ -391,11 +391,30 @@
     return "default";
   }
 
+  function collectionRoute(route) {
+    return route && route.name === "photographs" && route.id;
+  }
+
+  function readCollectionSize() {
+    const chosen = window.__hanseoCollectionSize;
+    if (chosen === "half" || chosen === "full" || chosen === "default") return chosen;
+    try {
+      const saved = localStorage.getItem("hanseo-collection-size");
+      if (saved === "half" || saved === "full" || saved === "default") return saved;
+    } catch (error) {}
+    return "default";
+  }
+
+  function sizeBarVisible(route) {
+    return route.name === "home" || collectionRoute(route);
+  }
+
   function syncHomeSize(show) {
     const bar = document.getElementById("home-size");
     if (!bar) return;
     bar.hidden = !show;
-    const size = readHomeSize();
+    const route = parseHash();
+    const size = collectionRoute(route) ? readCollectionSize() : readHomeSize();
     bar.querySelectorAll("button[data-size]").forEach((button) => {
       button.setAttribute("aria-pressed", button.dataset.size === size ? "true" : "false");
     });
@@ -403,11 +422,19 @@
 
   function setHomeSize(size) {
     const next = size === "half" || size === "full" ? size : "default";
-    window.__hanseoHomeSize = next;
-    try {
-      localStorage.setItem("hanseo-home-size", next);
-    } catch (error) {}
-    syncHomeSize(parseHash().name === "home");
+    const route = parseHash();
+    if (collectionRoute(route)) {
+      window.__hanseoCollectionSize = next;
+      try {
+        localStorage.setItem("hanseo-collection-size", next);
+      } catch (error) {}
+    } else {
+      window.__hanseoHomeSize = next;
+      try {
+        localStorage.setItem("hanseo-home-size", next);
+      } catch (error) {}
+    }
+    syncHomeSize(sizeBarVisible(route));
     window.dispatchEvent(new Event("hanseo-home-size"));
   }
 
@@ -419,7 +446,7 @@
       setHomeSize(button.dataset.size);
     });
   }
-  syncHomeSize(parseHash().name === "home");
+  syncHomeSize(sizeBarVisible(parseHash()));
 
   const colorScheme = window.matchMedia("(prefers-color-scheme: dark)");
   const onColorScheme = () => {

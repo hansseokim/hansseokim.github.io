@@ -19,7 +19,7 @@ html.is-dark .project.is-magnet-wall {
 
 .project.is-magnet-wall .section-back {
   margin-top: 18px;
-  margin-bottom: 18px;
+  margin-bottom: 78px;
 }
 
 .mosaic.is-magnet-scroll {
@@ -270,6 +270,11 @@ html.is-dark .mosaic-item.is-scatter.is-pending {
   object-fit: cover;
 }
 
+.mosaic-item.is-magnet img {
+  box-sizing: border-box;
+  border: 1px solid #c8c8c8;
+}
+
 .mosaic-item.is-magnet {
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
 }
@@ -321,7 +326,8 @@ html.is-dark .mosaic-item.is-scatter.is-pending {
   height: auto;
   aspect-ratio: 1 / 1;
   overflow: hidden;
-  border: 0;
+  border: 1px solid #c8c8c8;
+  box-sizing: border-box;
   box-shadow: none;
 }
 
@@ -598,6 +604,13 @@ html.is-dark .project.is-overall-wall .mosaic-item.is-pending {
   html.is-dark .mosaic-item.is-scatter {
     background: transparent;
     box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+  }
+
+  html.is-dark .mosaic-item.is-magnet img,
+  html.is-dark .project.is-overall-wall .mosaic-item,
+  html.is-dark .book-frame img,
+  html.is-dark .photo-slide img {
+    border-color: #4a4a4a;
   }
 
 

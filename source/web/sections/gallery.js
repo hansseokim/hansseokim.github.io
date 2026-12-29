@@ -346,6 +346,17 @@
       return "default";
     }
     let overallSize = isOverallHome ? readOverallSize() : "default";
+    function readCollectionSize() {
+      const chosen = window.__hanseoCollectionSize;
+      if (chosen === "half" || chosen === "full" || chosen === "default") return chosen;
+      try {
+        const saved = localStorage.getItem("hanseo-collection-size");
+        if (saved === "half" || saved === "full" || saved === "default") return saved;
+      } catch (error) {}
+      return "default";
+    }
+    const isCollectionWall = !!(project && project.id) && !isOverallHome;
+    let collectionSize = isCollectionWall ? readCollectionSize() : "default";
     const article = document.createElement("article");
     article.className = isOverallHome ? "project is-overall-wall" : "project";
     const showLabel = !options || options.label !== false;
@@ -854,6 +865,17 @@
       const ringBaseX = expand ? 10 : 14;
       const ringBaseY = expand ? 14 : 10;
       const clusterSize = 11;
+      // Fewer photos leave more empty wall, so those collections get larger tiles.
+      // Keep the old clustered pack; only the tile scale changes.
+      function sparseSizeMul(count) {
+        if (!expand) return 1;
+        if (count <= 8) return 1.84;
+        if (count <= 11) return 1.64;
+        if (count <= 14) return 1.38;
+        if (count <= 18) return 1.16;
+        return 1;
+      }
+      const sizeMul = sparseSizeMul(items.length);
 
       function tryPack(sizeMul, packW, packItems, startIndex, pinCenter) {
         const list = packItems || items;
@@ -1125,8 +1147,8 @@
         }
 
         packItems.forEach((item, index) => {
-          let itemW = Math.round(sizeBase * fracs[Math.min(index, fracs.length - 1)]);
-          itemW = Math.max(80, Math.min(Math.round(sizeBase * 0.32), itemW));
+          let itemW = Math.round(sizeBase * fracs[Math.min(index, fracs.length - 1)] * sizeMul);
+          itemW = Math.max(80, Math.min(Math.round(sizeBase * 0.32 * sizeMul), itemW));
           const itemH = Math.max(1, Math.round(ratioOf(item) * itemW));
           if (!boxes.length) {
             boxes.push({
@@ -1335,21 +1357,31 @@
       // Keep test-5 density once the wall no longer fits at that scale; extra photos run right.
       // Phone collections keep the first cluster fitted in place and grow downward instead.
       const needsScroll = !stackDown && expand && items.length > 11 && scaleFit + 0.001 < scaleH;
-      const scale = stackDown
+      const fitScale = stackDown
         ? Math.min((width - pad * 2) / clusterW, (availH - pad * 2) / firstH)
         : needsScroll
           ? scaleH
           : scaleFit;
+      // Keep the clustered pile, but sparse collections stay larger than a tight fit.
+      const sparseBoost =
+        expand && items.length <= 11 ? 1.34 : expand && items.length <= 14 ? 1.2 : expand && items.length <= 18 ? 1.1 : 1;
+      const sizeBoost = !expand ? 1 : collectionSize === "full" ? 2.05 : collectionSize === "half" ? 1.46 : 1;
+      const scale = fitScale * sparseBoost * sizeBoost;
       const usedW = clusterW * scale;
       const usedH = (stackDown ? firstH : clusterH) * scale;
-      const offsetX = needsScroll
+      const overflowX = expand && usedW > width - pad * 2 + 1;
+      const overflowY = expand && usedH > availH - pad * 2 + 1;
+      const scrollX = needsScroll || overflowX;
+      const offsetX = scrollX
         ? pad - minX * scale
         : stackDown
           ? (width - firstW * scale) / 2 - firstBounds.minX * scale
           : (width - usedW) / 2 - minX * scale;
-      const offsetY = stackDown
-        ? (availH - usedH) / 2 - firstBounds.minY * scale
-        : (availH - usedH) / 2 - minY * scale;
+      const offsetY = overflowY
+        ? pad - (stackDown ? firstBounds.minY : minY) * scale
+        : stackDown
+          ? (availH - usedH) / 2 - firstBounds.minY * scale
+          : (availH - usedH) / 2 - minY * scale;
 
       let maxBottom = 0;
       boxes.forEach((box) => {
@@ -1363,20 +1395,22 @@
         box.item.el.style.zIndex = String(items.length - box.index);
         box.item.el.classList.add("is-scatter", "is-magnet");
       });
-      mosaic.style.height = stackDown
+      mosaic.style.height = stackDown || overflowY
         ? Math.max(availH, Math.ceil(maxBottom + pad)) + "px"
         : availH + "px";
-      mosaic.classList.toggle("is-magnet-scroll", needsScroll);
+      mosaic.classList.toggle("is-magnet-scroll", scrollX);
       mosaic.classList.toggle("is-magnet-stack", stackDown && items.length > clusterSize);
+      mosaic.style.overflow = "";
       let span = mosaic.querySelector(".mosaic-scroll-span");
-      if (needsScroll) {
+      if (scrollX) {
         if (!span) {
           span = document.createElement("div");
           span.className = "mosaic-scroll-span";
           span.setAttribute("aria-hidden", "true");
           mosaic.appendChild(span);
         }
-        span.style.width = Math.ceil(offsetX + maxX * scale + pad) + "px";
+        span.style.width = Math.ceil(Math.max(width, offsetX + maxX * scale + pad)) + "px";
+        span.style.height = "1px";
         mosaic.tabIndex = 0;
       } else {
         if (span) span.remove();
@@ -1691,11 +1725,16 @@
     });
 
     function onOverallSize() {
-      if (!isOverallHome) return;
-      overallSize = readOverallSize();
+      if (isOverallHome) {
+        overallSize = readOverallSize();
+        runLayout();
+        return;
+      }
+      if (!isCollectionWall) return;
+      collectionSize = readCollectionSize();
       runLayout();
     }
-    if (isOverallHome) window.addEventListener("hanseo-home-size", onOverallSize);
+    if (isOverallHome || isCollectionWall) window.addEventListener("hanseo-home-size", onOverallSize);
 
     let slides = [];
     let index = 0;
@@ -2044,7 +2083,7 @@
         stopIdlePrefetch();
         if (lazyObserver) lazyObserver.disconnect();
         observer.disconnect();
-        if (isOverallHome) window.removeEventListener("hanseo-home-size", onOverallSize);
+        if (isOverallHome || isCollectionWall) window.removeEventListener("hanseo-home-size", onOverallSize);
         window.removeEventListener("keydown", onKey, true);
         window.clearTimeout(ignoreTimer);
         closeViewer();
