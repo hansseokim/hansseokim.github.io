@@ -13,6 +13,15 @@
   background: #ffffff;
 }
 
+.project.is-magnet-wall .mosaic {
+  overflow: hidden;
+}
+
+.project.is-magnet-wall .mosaic.is-magnet-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
 html.is-dark .project.is-magnet-wall {
   background: #000000;
 }
@@ -35,7 +44,7 @@ html.is-dark .project.is-magnet-wall {
 }
 
 .mosaic.is-magnet-stack {
-  overflow: visible;
+  overflow: hidden;
 }
 
 .book-show {
@@ -241,6 +250,7 @@ html.is-dark .project.is-magnet-wall {
 .mosaic {
   position: relative;
   width: 100%;
+  isolation: isolate;
 }
 
 .mosaic-item {

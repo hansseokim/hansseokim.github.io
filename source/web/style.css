@@ -12,8 +12,8 @@ body {
 }
 
 body {
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-    sans-serif;
+  font-family: "Crimson Pro", "Apple SD Gothic Neo", "Nanum Myeongjo", Georgia,
+    serif;
   background-color: #ffffff; /* 흰색 배경 */
   color: #111111;
 }
@@ -55,7 +55,7 @@ body.main-page .site-header .header-inner {
 
 body.main-page .site-header .site-title,
 body.main-page .site-header .site-subtitle {
-  font-family: "Crimson Text", Georgia, serif;
+  font-family: "Crimson Pro", Georgia, serif;
 }
 
 body.main-page main {
@@ -89,7 +89,7 @@ body.main-page main {
 .dvd-bounce-title,
 .dvd-bounce-subtitle {
   margin: 0;
-  font-family: "Crimson Text", Georgia, serif;
+  font-family: "Crimson Pro", Georgia, serif;
   text-transform: uppercase;
 }
 
@@ -110,7 +110,7 @@ body.main-page main {
 /* 컬렉션 링크 (메인 + 기타에서 재사용) */
 .sidebar-link,
 .collection-nav a {
-  font-family: "Crimson Text", Georgia, serif;
+  font-family: "Crimson Pro", Georgia, serif;
   color: #666666;
   text-decoration: none;
   font-size: 2.85rem;
@@ -201,7 +201,7 @@ body.collection-page main.main-full {
 }
 
 body.collection-page {
-  font-family: "Crimson Text", Georgia, serif;
+  font-family: "Crimson Pro", Georgia, serif;
 }
 
 body.collection-page .site-header {
@@ -233,7 +233,7 @@ body.collection-page.has-collection-bg.collection-shizuoka::after {
 
 /* 컬렉션 제목: 폴더명과 동일하게 표시(대소문자 그대로) */
 .collection-title {
-  font-family: "Crimson Text", Georgia, serif;
+  font-family: "Crimson Pro", Georgia, serif;
   font-size: clamp(1.5rem, 6vw, 4rem);
   font-weight: 400;
   letter-spacing: 0.08em;

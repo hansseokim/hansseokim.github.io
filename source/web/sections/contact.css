@@ -42,6 +42,11 @@ html.is-contact .site-view {
   white-space: pre-wrap;
 }
 
+.info-rich span,
+.info-rich a {
+  font-family: inherit !important;
+}
+
 .info-note {
   grid-column: 1 / -1;
   margin-top: 18px;

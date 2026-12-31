@@ -6,7 +6,7 @@
   overflow-anchor: none;
   background: #ffffff;
   color: #161616;
-  font-family: "Newsreader", "Iowan Old Style", Georgia, serif;
+  font-family: "Crimson Pro", "Apple SD Gothic Neo", "Nanum Myeongjo", Georgia, serif;
   font-weight: 300;
   font-synthesis: none;
 }
@@ -28,7 +28,7 @@ html.is-inside .site {
 .site-nav {
   position: sticky;
   top: 0;
-  z-index: 5;
+  z-index: 40;
   background: #ffffff;
   padding: 24px 6vw 14px;
 }

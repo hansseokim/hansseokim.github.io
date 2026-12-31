@@ -816,7 +816,10 @@
 
       const label = article && article.querySelector(".project-label");
       const back = article && article.querySelector(".section-back");
+      const nav = document.querySelector(".site-nav");
+      const navH = nav ? Math.ceil(nav.getBoundingClientRect().height) : 0;
       const chrome =
+        navH +
         (label ? label.getBoundingClientRect().height + 20 : 8) +
         (back ? back.getBoundingClientRect().height + 64 : 72) +
         28;
@@ -1337,7 +1340,10 @@
 
       const label = article && article.querySelector(".project-label");
       const back = article && article.querySelector(".section-back");
+      const nav = document.querySelector(".site-nav");
+      const navH = nav ? Math.ceil(nav.getBoundingClientRect().height) : 0;
       const chrome =
+        navH +
         (label ? label.getBoundingClientRect().height + 20 : 8) +
         (back ? back.getBoundingClientRect().height + 64 : 72) +
         28;
